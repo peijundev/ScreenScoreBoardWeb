@@ -2,6 +2,28 @@
 
 本项目遵循语义化版本。1.4.0 起，版本号在管理端顶栏与启动日志中显示。
 
+## 1.7.0 — 管理端窗口管理器独立成库（2026-12-06）
+
+### 变更
+
+- 管理端窗口管理器改用 [`@peijundev/libwebdialogshell-react@0.1.0`](https://www.npmjs.com/package/@peijundev/libwebdialogshell-react)，删除 `web/src/admin/windowManager.tsx` 与 `web/src/admin/components/WindowDock.tsx`，`DialogShell` 缩为库 `Window` 的薄封装，公开 Props 与默认值不变。
+- 保留 `adminWindowManager` / `adminWindowDock` / `adminWindowDockPosition` / `adminWindowSnap` / `adminWindowSnapThreshold` / `adminWindowFullscreen` / `adminWindowAnimMs` 的设置键、默认值、范围校验与 schema 文案；旧窗口位置键 `${storageKey}-rect` 继续生效。
+- 窗口外观改由库的主题预设负责：macos / breeze / adwaita / android 分别映射到 `macos` / `breeze` / `adwaita` / `material`，深浅跟随管理端主题；`public/admin.css` 删除旧 `.dialog-*` / `.window-dock*` chrome，只保留业务表单与主题变量。
+- 新增四角 1/4 分屏吸附、标题栏与 Dock 右键菜单、Genie / Magic Lamp / scale 最小化动画、Dock 主题样式与窄屏 `.wm-narrow` 全屏回退。
+- macOS / Breeze / Adwaita 预设默认隐藏全屏键，管理端用 CSS 覆盖保持 `adminWindowFullscreen` 的「标题栏显示全屏按钮」语义。
+- React Buddy 的 `DialogShell` 预览补 `WindowManagerProvider`，避免在 Provider 外渲染库窗口。
+- 显式 `autoFocus={false}`，保持旧对话框打开时不抢焦点的行为。
+
+### 修复
+
+- 迁移后表单布局不变：`.settings-form` 继续作为窗口内容容器，`.set-group` / `.range-*` 与人员菜单整行布局保持。
+- 测试选择器迁移到 `.wm-*`；最小化动画需要等待动画结束，浏览器用例等待调到 900 ms；Chrome 配置目录清理增加重试，消除 `ENOTEMPTY` 抖动。
+
+### 测试
+
+- 更新 `admin-theme` 静态契约：断言库依赖、`Window` 封装、旧存储键、`adminWindow*` 映射与旧文件删除；`welcome-ui` 覆盖最小化 / Dock 拖动换边 / 最大化 / 分屏 / 全屏 / 显示桌面，并断言默认主题映射与全屏按钮可见；`mobile-ui` 改用 `.wm-narrow` / `.wm-titlebar` 与 `aria-label="关闭"`。
+- 当前结果：`npm run test:all` 138 项中 119 通过、19 跳过；`npm run verify` 440 项断言全部通过；`typecheck`、`lint`、`build:web` 通过。
+
 ## 1.6.8 — 队员端、抢答与团队 PK（2026-12-06）
 
 ### 新增
