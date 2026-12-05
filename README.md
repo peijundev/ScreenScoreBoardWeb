@@ -2,22 +2,13 @@
 
 面向学校活动、课堂竞赛与社团评选的实时计分板：**显示端 + 管理端 + 队员端** 三套界面，多项目、WebSocket 实时同步、完整账号与角色体系，支持 17 种存储后端和 Electron 桌面端。
 
-后端为 Node 原生 http + WebSocket；前端为 React 19 + Vite + TypeScript（源码在 `web/`，构建产物在 `public/v2/`）。显示端 11 套风格，管理端 8 套主题（默认 macOS 浅色）。管理端窗口管理器独立为 [`@peijundev/libwebdialogshell-react`](https://www.npmjs.com/package/@peijundev/libwebdialogshell-react)。
-
-> **版本 1.7.0 — 管理端窗口管理器独立成库（2026-12-06）**
->
-> - 管理端窗口管理器改用 [`@peijundev/libwebdialogshell-react`](https://www.npmjs.com/package/@peijundev/libwebdialogshell-react) `0.1.0`，删除项目内自研窗口 store、DialogShell 窗口逻辑与 Dock 组件
-> - 保留 `adminWindow*` 全部设置键、默认值、校验范围、schema 文案与旧窗口位置存储键（`<storageKey>-rect`），升级后窗口位置不丢
-> - 窗口外观跟随 8 套管理端主题，映射到库的 `macos` / `breeze` / `adwaita` / `material` 预设
-> - 新增四角 1/4 分屏吸附、标题栏与 Dock 右键菜单、Genie / Magic Lamp / scale 最小化动画、Dock 主题样式
-> - macOS / Breeze / Adwaita 预设下仍显示全屏按钮，`adminWindowFullscreen` 语义不变
-> - 延续 1.6.8：队员端、抢答模式、团队 PK、轮播多屏、整库账号导出
->
-> 历史变更见 [CHANGELOG.md](CHANGELOG.md)。
+后端为 Node 原生 http + WebSocket；前端为 React 19 + Vite + TypeScript（源码在 `web/`，构建产物在 `public/v2/`）。显示端 11 套风格，管理端 8 套主题（默认 macOS 浅色）。管理端窗口管理器为我的另一个项目： [`@peijundev/libwebdialogshell-react`](https://www.npmjs.com/package/@peijundev/libwebdialogshell-react)。
 
 ## 为什么做这个项目？
 
 学校活动要做一个大屏投票计分板，折腾两天做完后索性开源：功能已经不少，正好还能用 CI，万一有人真的用得上呢。
+
+但是这个活动已经结束了，但是我舍不得项目烂尾，故继续进行开发
 
 ## 快速开始
 
