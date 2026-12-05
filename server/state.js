@@ -303,6 +303,13 @@ function normalizeProject(raw) {
     const captain = team.captainId ? people[team.captainId] : null;
     if (!captain || captain.teamId !== team.id) team.captainId = null;
   }
+  // PK 引用的团队不存在时清空
+  for (const key of ['pkTeamAId', 'pkTeamBId']) {
+    if (settings[key] && !teams[settings[key]]) settings[key] = '';
+  }
+  if (settings.pkTeamAId && settings.pkTeamAId === settings.pkTeamBId) {
+    settings.pkTeamBId = '';
+  }
   const project = {
     id: typeof p.id === 'string' && p.id ? p.id : genId('pr'),
     name: typeof p.name === 'string' && p.name.trim() ? p.name.trim().slice(0, 30) : '未命名项目',
@@ -983,6 +990,8 @@ function applyOp(op, payload, actor = currentActor()) {
       for (const p of Object.values(project.people)) {
         if (p.teamId === payload.teamId) p.teamId = null;
       }
+      if (project.settings.pkTeamAId === payload.teamId) project.settings.pkTeamAId = '';
+      if (project.settings.pkTeamBId === payload.teamId) project.settings.pkTeamBId = '';
       invalidateOrderCache(project);
       return {};
     }
@@ -1135,6 +1144,18 @@ function applyOp(op, payload, actor = currentActor()) {
     case OPS.buzzEnd: {
       // 不要求 featureBuzzer：管理员关闭开关后也要能清理进行中的轮次
       return { ended: runtime.endBuzz(project.id) };
+    }
+    case OPS.buzzNext: {
+      requireFeature(project, 'featureBuzzer');
+      requireFeature(project, 'featureMemberConsole');
+      runtime.endBuzz(project.id);
+      const mode = project.settings.buzzTimerMode === 'window' ? 'window' : 'prepare';
+      const durationSec = intRange(
+        project.settings.buzzDurationSec, 1, 3600, '抢答倒计时时长须为 1–3600 秒',
+      );
+      const durationMs = durationSec * 1000;
+      runtime.startCountdown(project.id, durationMs, undefined, { arm: false });
+      return runtime.startBuzz(project.id, { mode, durationMs });
     }
     case OPS.buzzPress: {
       requireFeature(project, 'featureBuzzer');
@@ -1398,6 +1419,23 @@ function applyOp(op, payload, actor = currentActor()) {
       if (next.displayView === 'leaderboard' && !next.featureLeaderboard) {
         if (validated.displayView === 'leaderboard') throw new OpError('排行榜功能未开启');
         next.displayView = 'cards';
+      }
+      // 团队 PK：视图、队伍引用与功能开关保持一致
+      if (next.displayView === 'pk' && next.featureTeamPk !== true) {
+        if (validated.displayView === 'pk') throw new OpError('团队 PK 未开启');
+        next.displayView = 'cards';
+      }
+      for (const key of ['pkTeamAId', 'pkTeamBId']) {
+        if (next[key] && !project.teams[next[key]]) {
+          if (validated[key] !== undefined) throw new OpError('PK 团队不存在');
+          next[key] = '';
+        }
+      }
+      if (next.pkTeamAId && next.pkTeamAId === next.pkTeamBId) {
+        if (validated.pkTeamAId !== undefined || validated.pkTeamBId !== undefined) {
+          throw new OpError('请选择两个不同团队');
+        }
+        next.pkTeamBId = '';
       }
       Object.assign(project.settings, next);
       // 关闭倒计时开关时立即清掉运行态，避免后台计时器继续跑

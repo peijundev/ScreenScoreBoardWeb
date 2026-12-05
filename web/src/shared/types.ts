@@ -88,6 +88,14 @@ export interface BuzzRuntime {
   winner: BuzzWinner | null;
 }
 
+export interface BuzzHistoryEntry {
+  roundId: number;
+  mode: 'prepare' | 'window';
+  startedAt: number;
+  endedAt: number;
+  winner: BuzzWinner | null;
+}
+
 export interface UndoLabel {
   index: number;
   label: string;
@@ -123,5 +131,6 @@ export interface RuntimeSnapshot {
   countdowns: Record<string, CountdownRuntime>;
   spotlightEvents?: Record<string, SpotlightRuntimeEvent[]>;
   buzz?: Record<string, BuzzRuntime>;
+  buzzHistory?: Record<string, BuzzHistoryEntry[]>;
   serverNow?: number;
 }

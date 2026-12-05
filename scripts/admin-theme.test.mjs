@@ -295,3 +295,24 @@ test('管理端主题并入外观设置，顶栏显示后端端口', () => {
   assert.match(css, /\.app-port/, '端口徽标样式存在');
   assert.match(css, /\.admin-theme-picker\.inline/, '内嵌主题选择器样式存在');
 });
+
+test('React Buddy 组件预览已接入管理端与显示端入口', () => {
+  const pkg = JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8'));
+  assert.ok(pkg.devDependencies['@react-buddy/ide-toolbox'], '已声明 ide-toolbox devDependency');
+  for (const file of ['web/src/admin/main.tsx', 'web/src/display/main.tsx']) {
+    const src = readFileSync(path.join(root, file), 'utf8');
+    assert.match(src, /import\('\.\.\/dev\/DevRoot'\)/, file + ' 开发模式加载 DevRoot');
+    assert.match(src, /import\.meta\.env\.DEV/, file + ' 生产构建跳过 React Buddy');
+  }
+  const devRoot = readFileSync(path.join(root, 'web/src/dev/DevRoot.tsx'), 'utf8');
+  assert.match(devRoot, /DevSupport/, 'DevRoot 使用 DevSupport');
+  assert.match(devRoot, /ComponentPreviews/, 'DevRoot 注册组件预览');
+  assert.match(devRoot, /useInitialHook=\{useInitial\}/, 'DevRoot 注册预览初始化钩子');
+  const devIndex = readFileSync(path.join(root, 'web/src/dev/index.ts'), 'utf8');
+  assert.match(devIndex, /lazy\(\(\) => import\('\.\/previews'\)\)/, '预览组件按需加载');
+  assert.match(devIndex, /useInitial/, '导出 useInitial');
+  const palette = readFileSync(path.join(root, 'web/src/dev/palette.tsx'), 'utf8');
+  assert.match(palette, /@react-buddy\/ide-toolbox/, 'palette 使用 ide-toolbox');
+  const previews = readFileSync(path.join(root, 'web/src/dev/previews.tsx'), 'utf8');
+  assert.match(previews, /<Previews palette=\{<PaletteTree \/>\}/, 'previews 挂载 palette');
+});

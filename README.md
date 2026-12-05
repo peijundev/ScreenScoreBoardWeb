@@ -298,6 +298,9 @@ SQLite / PostgreSQL / MySQL / libSQL / D1 / Redis 还提供可选的分块存储
   - **水墨（静态画面）**：宣纸底 + 墨爆晕染 + 墨枝粉樱 + 飘落花瓣的满屏水墨画面（素材取自原片，数字为白色 Times 衬线体，居中于墨盘，带呼吸动画；数字字号可手动覆盖）
   - **水墨影片（原片）**：直接播放原始视频（`public/media/ink-countdown.mp4`），画面、花瓣、数字全部与原片一致；播放倍速按倒计时总时长自适应，保证与倒计时同时结束；右下角显示真实剩余时间；开始/暂停/继续/重置与倒计时状态同步
 - 大字排行榜视图：仅人员 / 仅团队 / 自动，条数与缩放可调；支持 `?view=leaderboard` 强制显示、`?view=board` 强制返回展板
+- 轮播多屏：可勾选并排序计分板 / 排行榜 / 欢迎幕布 / 团队 PK，间隔 3–300 秒；对应功能未开启的视图自动跳过，`?view=` 可强制单视图
+- 团队 PK：两队左右对战大卡，可配置队伍、成员明细、头像、分差、领先高亮、整体缩放、分数动画与 VS 文字；支持 `?view=pk` 与轮播
+- 抢答增强：开始/抢到音效、音量、最近轮次历史、预览面板「下一轮」与空格 / N 快捷键，均可开关与调节
 - 管理端任何操作实时同步，分数变化带可配置特效与音效
 - 断线自动重连（右上角圆点：绿=已连接，黄=重连中）
 
@@ -464,6 +467,16 @@ npm run dist:mac       # dmg + zip（必须在 macOS 上执行）
 - 未配置代码签名证书，安装包未签名
 - 使用默认 Electron 图标，可自行放入 `build/icon.png` 等自行替换
 - Electron 内默认使用 SQLite 存储（旧 `state.json` 会自动识别为 JSON）：SQLite 后端优先使用 Electron 内置的 `node:sqlite`，不再依赖原生模块，打包后无需 `electron-rebuild`。只有运行环境缺少 `node:sqlite` 并回退到 `better-sqlite3` 时，才需要针对 Electron ABI 重建（Electron 45 的 ABI 为 150，与普通 Node 24 的 137 不同）
+
+## IDE 组件预览（React Buddy）
+
+WebStorm / IntelliJ 安装 **React Buddy** 插件后可直接预览组件：
+
+- `web/src/dev/` 已按插件模板接入 `palette.tsx`、`previews.tsx`、`useInitial.ts`。
+- 管理端（`web/src/admin/main.tsx`）与显示端（`web/src/display/main.tsx`）入口都用 `DevSupport` 包裹。
+- 在 IDE 中对组件使用「Add to React Palette / Add preview」即可把组件加入面板或预览列表。
+- Vite dev server 根目录是 `web/`（`npm run dev:web`，端口 5173）；React Buddy 的 Dev Server 配置为脚本 `dev:web`、网址 `http://localhost:5173/admin.html`（已写入 `.idea/rcb-settings.xml`）。
+- 预览不需要登录或 WebSocket；如需要真实项目数据，可在 `web/src/dev/useInitial.ts` 中做异步初始化，或在 `previews.tsx` 中传 mock props。
 
 ## 验证
 

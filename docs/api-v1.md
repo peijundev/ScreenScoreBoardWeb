@@ -174,6 +174,7 @@ curl -X PATCH http://localhost:3000/api/v1/themes/th_x/layers \
 | POST | `/projects/:projectId/member-action` | 执行管理端为该队员账号配置的人员菜单按钮；body `{ "buttonId": "…" }`，动作/目标/数值取自 `memberMenus` 中该账号的条目，并校验账号绑定的项目必须等于 `projectId`；允许 `member` |
 | POST | `/projects/:projectId/buzz/start` | 开始抢答并联动倒计时；仅 admin |
 | POST | `/projects/:projectId/buzz/end` | 结束抢答并清除锁定突显与计时器；仅 admin |
+| POST | `/projects/:projectId/buzz/next` | 结束当前轮并立即开始下一轮，旧轮写入历史；仅 admin |
 | POST | `/projects/:projectId/buzz/press` | 队员抢答，body `{ "buttonId": "…" }`；只有第一个有效请求返回 `won: true`，其余返回 `won: false` 与 reason；允许 `member` |
 | POST | `/projects/:projectId/scores/reset` | 重置本局全部分数 |
 | GET | `/projects/:projectId/runtime` | 撤销栈、分数日志、倒计时 |

@@ -364,6 +364,14 @@ export interface LeaderEntry {
   rank?: number;
 }
 
+export function teamTotal(project: Project, team: Team): number {
+  return round2(
+    Object.values(project.people)
+      .filter((person) => person.teamId === team.id)
+      .reduce((sum, person) => sum + person.score, 0),
+  );
+}
+
 export function leaderboardEntries(project: Project, s: Settings): LeaderEntry[] {
   const people = Object.values(project.people);
   const teams = Object.values(project.teams);

@@ -4,6 +4,7 @@ import type { Project, Settings, Team } from '../shared/types';
 import type { ThemeV2 } from '../shared/theme';
 import type { Item } from './lib/core';
 import { avatarURL } from '../shared/api';
+import { playBuzzSound } from '../shared/sound';
 import {
   applyAppearance,
   applyAutoAvatarSizes,
@@ -26,7 +27,7 @@ import {
   playSpotlightParallel,
   resetSpotlightParallel,
 } from './lib/spotlight';
-import Board, { LeaderboardView, WelcomeView } from './components/Board';
+import Board, { LeaderboardView, PkView, WelcomeView } from './components/Board';
 import ThemeCanvas from './theme/ThemeCanvas';
 import ThemeScriptLayer from './theme/ThemeScriptLayer';
 import { Clock, Countdown, Marquee } from './components/Overlays';
@@ -665,18 +666,67 @@ export default function App(): JSX.Element {
     spawnPersistentSpotlight(els, settings);
   }, [project, runtime, settings]);
 
+  // 抢答音效：准备结束进入开放、首个赢家出现
+  const buzzSoundSeen = useRef<{
+    projectId: string;
+    roundId: number;
+    phase: string;
+    winnerAt: number;
+  } | null>(null);
+  useEffect(() => {
+    if (!project || !settings) return;
+    const buzz = runtime?.buzz?.[project.id] ?? null;
+    if (!buzz) {
+      buzzSoundSeen.current = null;
+      return;
+    }
+    const previous = buzzSoundSeen.current;
+    const winnerAt = buzz.winner?.at || 0;
+    const next = {
+      projectId: project.id,
+      roundId: buzz.roundId,
+      phase: buzz.phase,
+      winnerAt,
+    };
+    buzzSoundSeen.current = next;
+    // 首次观察 / 本轮首次出现 / 重连时处于 open 或已有赢家：不补播
+    if (!previous || previous.projectId !== project.id || previous.roundId !== buzz.roundId) {
+      return;
+    }
+    if (settings.buzzSoundEnabled === false) return;
+    const volume = Number(settings.buzzSoundVolume);
+    const safeVolume = Number.isFinite(volume) ? volume : 0.6;
+    if (
+      buzz.phase === 'open'
+      && previous.phase === 'prepare'
+      && settings.buzzSoundStartEnabled !== false
+    ) {
+      playBuzzSound('start', safeVolume);
+    }
+    if (buzz.winner && winnerAt !== previous.winnerAt && settings.buzzSoundWinEnabled !== false) {
+      playBuzzSound('win', safeVolume);
+    }
+  }, [project, settings, runtime]);
+
   // 卸载时清理锁定层，避免切换页面后残留
   useEffect(() => () => {
     clearPersistentSpotlights();
     lockedSpotlightKey.current = null;
   }, []);
 
-  // 轮播
+  // 轮播：只保留当前项目真正可用的视图，避免排行榜/欢迎幕布关闭或团队不足时切到空屏
+  const teamCount = project ? Object.keys(project.teams).length : 0;
+  const carouselViews = ((settings?.carouselViews as string[] | undefined) ?? []).filter((view) => {
+    if (view === 'cards') return true;
+    if (view === 'leaderboard') return settings?.featureLeaderboard === true;
+    if (view === 'welcome') return settings?.featureWelcome === true;
+    if (view === 'pk') return settings?.featureTeamPk === true && teamCount >= 2;
+    return false;
+  });
   const carouselActive =
     viewParam == null &&
-    Boolean(settings?.featureCarousel) &&
-    Array.isArray(settings?.carouselViews) &&
-    (settings?.carouselViews as string[]).length > 1;
+    settings?.featureCarousel === true &&
+    carouselViews.length > 1;
   useEffect(() => {
     if (!carouselActive || !settings) return;
     const interval = (Number(settings.carouselIntervalSec) || 15) * 1000;
@@ -775,7 +825,6 @@ export default function App(): JSX.Element {
     return <div className="empty-tip">连接中…</div>;
   }
 
-  const carouselViews = (settings.carouselViews as string[] | undefined) ?? [];
   const effectiveView = carouselActive
     ? carouselViews[carouselIndex % Math.max(1, carouselViews.length)]
     : String(settings.displayView || 'cards');
@@ -783,6 +832,9 @@ export default function App(): JSX.Element {
     viewParam === 'leaderboard' || (viewParam == null && effectiveView === 'leaderboard' && settings.featureLeaderboard);
   const showWelcome =
     viewParam === 'welcome' || (viewParam == null && effectiveView === 'welcome' && settings.featureWelcome);
+  const showPk =
+    viewParam === 'pk'
+    || (viewParam == null && effectiveView === 'pk' && settings.featureTeamPk === true);
   const buzzRuntime = project ? runtime?.buzz?.[project.id] ?? null : null;
   const forceCountdown = Boolean(
     buzzRuntime && (buzzRuntime.phase === 'prepare' || buzzRuntime.phase === 'open'),
@@ -822,6 +874,8 @@ export default function App(): JSX.Element {
         <WelcomeView settings={settings} />
       ) : showLeaderboard ? (
         <LeaderboardView project={project} settings={settings} />
+      ) : showPk ? (
+        <PkView project={project} settings={settings} />
       ) : (
         <Board
           project={project}

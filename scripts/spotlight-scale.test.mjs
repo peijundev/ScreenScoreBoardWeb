@@ -238,3 +238,30 @@ test('特效空引用与「显示不跟设置」修复契约', () => {
   const schema = readFileSync(path.join(root, 'web/src/admin/settings/schema.ts'), 'utf8');
   assert.match(schema, /k: 'forceMotion'/, '管理端提供强制播放特效开关');
 });
+
+test('团队 PK / 轮播 / 死开关绑定契约', () => {
+  const board = readFileSync(path.join(root, 'web/src/display/components/Board.tsx'), 'utf8');
+  const app = readFileSync(path.join(root, 'web/src/display/App.tsx'), 'utf8');
+  const schema = readFileSync(path.join(root, 'web/src/admin/settings/schema.ts'), 'utf8');
+  const features = readFileSync(path.join(root, 'web/src/admin/settings/featuresSchema.ts'), 'utf8');
+  const custom = readFileSync(path.join(root, 'web/src/admin/settings/custom.tsx'), 'utf8');
+  const css = readFileSync(path.join(root, 'public/display.css'), 'utf8');
+  const settingsSrc = readFileSync(path.join(root, 'server/settings.js'), 'utf8');
+  assert.match(board, /export function PkView/, '显示端提供 PkView');
+  assert.match(board, /data-pk-a=/, 'PK 根节点带队伍标记');
+  assert.match(app, /showPk/, '显示端接入 PK 视图');
+  assert.match(app, /carouselViews[\s\S]*featureLeaderboard/, '轮播按功能开关过滤');
+  assert.match(schema, /id: 'pkTeams'/, '管理端 PK 队伍选择');
+  assert.match(schema, /k: 'pkScale'/, '管理端 PK 缩放');
+  assert.match(features, /k: 'featureCarousel'/, '功能面板提供轮播开关');
+  assert.match(features, /k: 'carouselIntervalSec'/, '轮播间隔可调');
+  assert.match(custom, /function CarouselViews/, '轮播视图顺序控件');
+  assert.match(custom, /function PkTeams/, 'PK 队伍选择控件');
+  assert.match(custom, /featureExportImport/, '导出/导入开关生效');
+  assert.match(custom, /featureCsvExport/, 'CSV 开关生效');
+  assert.match(custom, /featureDataMaintenance/, '数据维护开关生效');
+  assert.match(css, /\.pk-view/, 'PK 样式存在');
+  assert.match(settingsSrc, /pkTeamAId/, 'PK 设置进入服务端默认值');
+  assert.match(settingsSrc, /buzzSoundEnabled/, '抢答音效设置进入服务端');
+  assert.match(settingsSrc, /buzzHistoryLimit/, '抢答历史设置进入服务端');
+});

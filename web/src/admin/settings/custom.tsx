@@ -459,115 +459,131 @@ function WelcomeImage(ctx: Ctx): JSX.Element {
 function DataTools(ctx: Ctx): JSX.Element {
   const [status, setStatus] = useState('');
   const projectId = ctx.project.id;
+  const showExport = ctx.settings.featureExportImport !== false;
+  const showCsv = ctx.settings.featureCsvExport !== false;
+  const showMaintenance = ctx.settings.featureDataMaintenance !== false;
 
   return (
     <>
       <div className="data-buttons">
-        <button
-          className="btn small"
-          type="button"
-          onClick={() => {
-            location.href = '/api/export?project=' + encodeURIComponent(projectId) + '&assets=1';
-          }}
-        >
-          导出项目
-        </button>
-        <button
-          className="btn small"
-          type="button"
-          onClick={() => {
-            location.href = '/api/scores.csv?project=' + encodeURIComponent(projectId) + '&scope=all';
-          }}
-        >
-          导出 CSV
-        </button>
-        <label className="file-btn">
-          导入项目
-          <input
-            type="file"
-            accept="application/json,.json"
-            hidden
-            onChange={async (e) => {
-              const file = e.target.files?.[0];
-              e.target.value = '';
-              if (!file) return;
-              try {
-                const text = await file.text();
-                const res = await authFetch('/api/import', {
-                  method: 'POST',
-                  headers: { 'Content-Type': 'application/json' },
-                  body: text,
-                });
-                const data = (await res.json().catch(() => ({}))) as { error?: string; name?: string };
-                if (!res.ok) throw new Error(data.error || '导入失败');
-                toast('导入成功：' + (data.name ?? ''));
-              } catch (err) {
-                toast((err as Error).message);
-              }
+        {showExport && (
+          <>
+            <button
+              className="btn small"
+              type="button"
+              onClick={() => {
+                location.href = '/api/export?project=' + encodeURIComponent(projectId) + '&assets=1';
+              }}
+            >
+              导出项目
+            </button>
+            <label className="file-btn">
+              导入项目
+              <input
+                type="file"
+                accept="application/json,.json"
+                hidden
+                onChange={async (e) => {
+                  const file = e.target.files?.[0];
+                  e.target.value = '';
+                  if (!file) return;
+                  try {
+                    const text = await file.text();
+                    const res = await authFetch('/api/import', {
+                      method: 'POST',
+                      headers: { 'Content-Type': 'application/json' },
+                      body: text,
+                    });
+                    const data = (await res.json().catch(() => ({}))) as { error?: string; name?: string };
+                    if (!res.ok) throw new Error(data.error || '导入失败');
+                    toast('导入成功：' + (data.name ?? ''));
+                  } catch (err) {
+                    toast((err as Error).message);
+                  }
+                }}
+              />
+            </label>
+          </>
+        )}
+        {showCsv && (
+          <button
+            className="btn small"
+            type="button"
+            onClick={() => {
+              location.href = '/api/scores.csv?project=' + encodeURIComponent(projectId) + '&scope=all';
             }}
-          />
-        </label>
-        <button
-          className="btn small"
-          type="button"
-          onClick={async () => {
-            try {
-              const res = await authFetch('/api/backups/run', { method: 'POST' });
-              const data = (await res.json().catch(() => ({}))) as { error?: string; file?: string };
-              if (!res.ok) throw new Error(data.error || '备份失败');
-              setStatus('已备份：' + (data.file ?? ''));
-              toast('备份完成');
-            } catch (err) {
-              toast((err as Error).message);
-            }
-          }}
-        >
-          立即备份
-        </button>
-        <button
-          className="btn small"
-          type="button"
-          onClick={async () => {
-            try {
-              const data = (await (await authFetch('/api/orphans')).json()) as {
-                avatars: { count: number };
-              };
-              setStatus('头像孤儿 ' + data.avatars.count + ' 个（音效库文件永久保留，不参与清理）');
-            } catch (err) {
-              toast((err as Error).message);
-            }
-          }}
-        >
-          扫描孤儿文件
-        </button>
-        <button
-          className="btn small danger"
-          type="button"
-          onClick={async () => {
-            const ok = await confirm({
-              title: '清理孤儿文件',
-              message: '删除超过宽限期且未被引用的头像文件？（音效库不参与清理）',
-              confirmText: '清理',
-              danger: true,
-            });
-            if (!ok) return;
-            try {
-              const res = await authFetch('/api/orphans/cleanup', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: '{}',
-              });
-              const data = (await res.json().catch(() => ({}))) as { error?: string; removed?: unknown[] };
-              if (!res.ok) throw new Error(data.error || '清理失败');
-              setStatus('已清理 ' + (data.removed?.length ?? 0) + ' 个文件');
-              toast('清理完成');
-            } catch (err) {
-              toast((err as Error).message);
-            }
-          }}
-        >
-          清理孤儿文件
-        </button>
+          >
+            导出 CSV
+          </button>
+        )}
+        {showMaintenance && (
+          <>
+            <button
+              className="btn small"
+              type="button"
+              onClick={async () => {
+                try {
+                  const res = await authFetch('/api/backups/run', { method: 'POST' });
+                  const data = (await res.json().catch(() => ({}))) as { error?: string; file?: string };
+                  if (!res.ok) throw new Error(data.error || '备份失败');
+                  setStatus('已备份：' + (data.file ?? ''));
+                  toast('备份完成');
+                } catch (err) {
+                  toast((err as Error).message);
+                }
+              }}
+            >
+              立即备份
+            </button>
+            <button
+              className="btn small"
+              type="button"
+              onClick={async () => {
+                try {
+                  const data = (await (await authFetch('/api/orphans')).json()) as {
+                    avatars: { count: number };
+                  };
+                  setStatus('头像孤儿 ' + data.avatars.count + ' 个（音效库文件永久保留，不参与清理）');
+                } catch (err) {
+                  toast((err as Error).message);
+                }
+              }}
+            >
+              扫描孤儿文件
+            </button>
+            <button
+              className="btn small danger"
+              type="button"
+              onClick={async () => {
+                const ok = await confirm({
+                  title: '清理孤儿文件',
+                  message: '删除超过宽限期且未被引用的头像文件？（音效库不参与清理）',
+                  confirmText: '清理',
+                  danger: true,
+                });
+                if (!ok) return;
+                try {
+                  const res = await authFetch('/api/orphans/cleanup', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: '{}',
+                  });
+                  const data = (await res.json().catch(() => ({}))) as { error?: string; removed?: unknown[] };
+                  if (!res.ok) throw new Error(data.error || '清理失败');
+                  setStatus('已清理 ' + (data.removed?.length ?? 0) + ' 个文件');
+                  toast('清理完成');
+                } catch (err) {
+                  toast((err as Error).message);
+                }
+              }}
+            >
+              清理孤儿文件
+            </button>
+          </>
+        )}
+        {!showExport && !showCsv && !showMaintenance && (
+          <span className="hint">数据工具已在功能开关中关闭</span>
+        )}
       </div>
       <span className="hint">{status}</span>
     </>
@@ -660,6 +676,107 @@ function LogTools(ctx: Ctx): JSX.Element {
   );
 }
 
+function PkTeams(ctx: Ctx): JSX.Element {
+  const teams = Object.values(ctx.project.teams)
+    .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+  const a = String(ctx.settings.pkTeamAId || '');
+  const b = String(ctx.settings.pkTeamBId || '');
+  if (teams.length < 2) {
+    return <span className="hint warn">团队 PK 至少需要两个团队，当前只有 {teams.length} 个。</span>;
+  }
+  return (
+    <div className="pk-team-selects">
+      <label>
+        队伍 A
+        <select value={a} onChange={(e) => ctx.set('pkTeamAId', e.target.value, true)}>
+          <option value="">自动（总分最高）</option>
+          {teams.map((team) => (
+            <option key={team.id} value={team.id} disabled={team.id === b}>{team.name}</option>
+          ))}
+        </select>
+      </label>
+      <label>
+        队伍 B
+        <select value={b} onChange={(e) => ctx.set('pkTeamBId', e.target.value, true)}>
+          <option value="">自动（总分第二）</option>
+          {teams.map((team) => (
+            <option key={team.id} value={team.id} disabled={team.id === a}>{team.name}</option>
+          ))}
+        </select>
+      </label>
+      <span className="hint">留空时按总分自动选两队；演示时可在「显示端预览 → 视图」直接切到团队 PK。</span>
+    </div>
+  );
+}
+
+const CAROUSEL_VIEW_OPTIONS: Array<[string, string]> = [
+  ['cards', '计分板'],
+  ['leaderboard', '排行榜'],
+  ['welcome', '欢迎幕布'],
+  ['pk', '团队 PK'],
+];
+
+function CarouselViews(ctx: Ctx): JSX.Element {
+  const raw = ctx.settings.carouselViews;
+  const views = Array.isArray(raw) ? raw.map(String) : ['cards', 'leaderboard', 'welcome'];
+  const setViews = (next: string[]): void => {
+    if (!next.length) {
+      toast('轮播至少保留一个视图');
+      return;
+    }
+    ctx.set('carouselViews', next, true);
+  };
+  const toggle = (view: string): void => {
+    if (views.includes(view)) setViews(views.filter((item) => item !== view));
+    else setViews([...views, view]);
+  };
+  const move = (view: string, direction: -1 | 1): void => {
+    const index = views.indexOf(view);
+    const next = index + direction;
+    if (index < 0 || next < 0 || next >= views.length) return;
+    const copy = [...views];
+    [copy[index], copy[next]] = [copy[next], copy[index]];
+    setViews(copy);
+  };
+  return (
+    <div className="carousel-views">
+      {CAROUSEL_VIEW_OPTIONS.map(([value, label]) => {
+        const index = views.indexOf(value);
+        return (
+          <div className={'carousel-view-row' + (index >= 0 ? ' is-on' : '')} key={value}>
+            <label className="check">
+              <input type="checkbox" checked={index >= 0} onChange={() => toggle(value)} />
+              {label}
+            </label>
+            {index >= 0 && (
+              <>
+                <span className="carousel-view-index">{index + 1}</span>
+                <button
+                  className="btn small"
+                  type="button"
+                  disabled={index === 0}
+                  onClick={() => move(value, -1)}
+                >
+                  ↑
+                </button>
+                <button
+                  className="btn small"
+                  type="button"
+                  disabled={index === views.length - 1}
+                  onClick={() => move(value, 1)}
+                >
+                  ↓
+                </button>
+              </>
+            )}
+          </div>
+        );
+      })}
+      <span className="hint">至少勾选 2 个视图才会自动轮播；对应功能未开启的视图会被自动跳过。</span>
+    </div>
+  );
+}
+
 export const CUSTOM_RENDERERS: Record<string, CustomRenderer> = {
   resetLayout: ResetLayout,
   bgImage: BgImage,
@@ -669,6 +786,8 @@ export const CUSTOM_RENDERERS: Record<string, CustomRenderer> = {
   countdownActions: CountdownActions,
   toggleLeaderboard: ToggleLeaderboard,
   quickPresets: QuickPresets,
+  pkTeams: PkTeams,
+  carouselViews: CarouselViews,
   bgmFile: BgmFile,
   welcomeImage: WelcomeImage,
   dataTools: DataTools,

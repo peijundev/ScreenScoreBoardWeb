@@ -426,6 +426,13 @@ const routes = [
     },
   },
   {
+    method: 'POST', path: '/projects/:projectId/buzz/next', summary: '结束当前轮并立即开始下一轮', mutates: true,
+    handler: (ctx) => {
+      requireProject(ctx.params.projectId);
+      return { data: commit(OPS.buzzNext, { projectId: ctx.params.projectId }) };
+    },
+  },
+  {
     method: 'POST', path: '/projects/:projectId/buzz/press', access: 'member',
     summary: '队员抢答；只有第一个成功的请求获胜', mutates: true,
     input: {

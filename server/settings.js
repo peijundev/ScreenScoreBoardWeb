@@ -202,7 +202,24 @@ const DEFAULT_SETTINGS = {
   buzzLoserHint: true,        // 非赢家提示已被抢答
   buzzStopTimerOnWin: true,   // window 模式抢到后立即关闭计时器
   buzzShowStartPrompt: true,  // prepare 倒计时结束后，计时器显示「开始抢答」直到有人抢到
+  buzzSoundEnabled: true,     // 抢答音效总开关
+  buzzSoundVolume: 0.6,       // 抢答音效音量 0–1
+  buzzSoundStartEnabled: true,
+  buzzSoundWinEnabled: true,
+  buzzHistoryEnabled: true,
+  buzzHistoryLimit: 5,        // 1–20
+  buzzHotkeys: true,          // 预览面板空格 / N 快捷键
   featureTeamPk: false,       // 团队 PK
+  pkTeamAId: '',              // '' = 自动取总分最高的队伍
+  pkTeamBId: '',              // '' = 自动取第二高
+  pkShowMembers: true,
+  pkShowAvatars: true,
+  pkShowDelta: true,          // 显示分差与领先方
+  pkShowLeader: true,         // 领先方高亮
+  pkScale: 1,                 // 0.8–1.6
+  pkAnimEnabled: true,        // 分数变化动画
+  pkAnimDurationMs: 500,      // 100–2000ms
+  pkVsText: 'VS',             // 最多 6 字
   featureCarousel: false,     // 轮播多屏
   carouselViews: ['cards', 'leaderboard', 'welcome'], // 轮播视图顺序
   carouselIntervalSec: 15,    // 轮播间隔秒
@@ -674,7 +691,7 @@ const SETTINGS_VALIDATORS = {
   },
   countdownTextColor: (v) => hexOrEmpty(v, '倒计时文字颜色须为 #rrggbb 或留空'),
   displayView: (v) =>
-    (['cards', 'leaderboard', 'welcome'].includes(v)
+    (['cards', 'leaderboard', 'welcome', 'pk'].includes(v)
       ? v
       : (() => { throw new OpError('显示视图非法'); })()),
   displayResolution: (v) => {
@@ -757,12 +774,42 @@ const SETTINGS_VALIDATORS = {
   buzzLoserHint: (v) => boolStrict(v, '输家提示开关'),
   buzzStopTimerOnWin: (v) => boolStrict(v, '抢到即关闭计时器开关'),
   buzzShowStartPrompt: (v) => boolStrict(v, '抢答开始提示开关'),
+  buzzSoundEnabled: (v) => boolStrict(v, '抢答音效开关'),
+  buzzSoundVolume: (v) => {
+    const n = Number(v);
+    if (!Number.isFinite(n) || n < 0 || n > 1) throw new OpError('抢答音效音量须为 0–1');
+    return Math.round(n * 100) / 100;
+  },
+  buzzSoundStartEnabled: (v) => boolStrict(v, '抢答开始音开关'),
+  buzzSoundWinEnabled: (v) => boolStrict(v, '抢答获胜音开关'),
+  buzzHistoryEnabled: (v) => boolStrict(v, '抢答历史开关'),
+  buzzHistoryLimit: (v) => intRange(v, 1, 20, '抢答历史保留轮数须为 1–20'),
+  buzzHotkeys: (v) => boolStrict(v, '抢答快捷键开关'),
   featureTeamPk: (v) => boolStrict(v, '团队 PK 开关'),
+  pkTeamAId: (v) => (v == null ? '' : String(v).trim().slice(0, 64)),
+  pkTeamBId: (v) => (v == null ? '' : String(v).trim().slice(0, 64)),
+  pkShowMembers: (v) => boolStrict(v, 'PK 显示成员开关'),
+  pkShowAvatars: (v) => boolStrict(v, 'PK 显示头像开关'),
+  pkShowDelta: (v) => boolStrict(v, 'PK 显示分差开关'),
+  pkShowLeader: (v) => boolStrict(v, 'PK 领先高亮开关'),
+  pkScale: (v) => {
+    const n = Number(v);
+    if (!Number.isFinite(n) || n < 0.8 || n > 1.6) throw new OpError('PK 缩放须为 0.8–1.6');
+    return Math.round(n * 100) / 100;
+  },
+  pkAnimEnabled: (v) => boolStrict(v, 'PK 分数动画开关'),
+  pkAnimDurationMs: (v) => intRange(v, 100, 2000, 'PK 动画时长须为 100–2000 ms'),
+  pkVsText: (v) => {
+    const text = String(v == null ? '' : v).trim();
+    if (!text) throw new OpError('PK VS 文字不能为空');
+    if (text.length > 6) throw new OpError('PK VS 文字最多 6 字');
+    return text;
+  },
   featureCarousel: (v) => boolStrict(v, '轮播开关'),
   carouselViews: (v) => {
     if (!Array.isArray(v)) throw new OpError('轮播视图须为数组');
     if (v.length < 1 || v.length > 5) throw new OpError('轮播视图须为 1–5 个');
-    const allowed = ['cards', 'leaderboard', 'welcome'];
+    const allowed = ['cards', 'leaderboard', 'welcome', 'pk'];
     const out = v.map((x) => {
       if (!allowed.includes(x)) throw new OpError('轮播视图取值非法');
       return x;

@@ -26,6 +26,7 @@ const OPS = Object.freeze({
   memberAction: 'memberAction',
   buzzStart: 'buzzStart',
   buzzEnd: 'buzzEnd',
+  buzzNext: 'buzzNext',
   buzzPress: 'buzzPress',
   resetScores: 'resetScores',
   undoScore: 'undoScore',

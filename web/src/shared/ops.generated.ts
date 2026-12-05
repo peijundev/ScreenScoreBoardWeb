@@ -25,6 +25,7 @@ export type OpName =
   | 'memberAction'
   | 'buzzStart'
   | 'buzzEnd'
+  | 'buzzNext'
   | 'buzzPress'
   | 'resetScores'
   | 'undoScore'
@@ -76,6 +77,7 @@ export const OP_NAMES: readonly OpName[] = [
   'memberAction',
   'buzzStart',
   'buzzEnd',
+  'buzzNext',
   'buzzPress',
   'resetScores',
   'undoScore',

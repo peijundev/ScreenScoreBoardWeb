@@ -9,10 +9,19 @@ import { applyAdminSwitchPrefs, readAdminSwitchPrefs } from '../shared/adminSwit
 applyAdminSwitchPrefs(readAdminSwitchPrefs());
 installAndroidRipple();
 
-createRoot(document.getElementById('root') as HTMLElement).render(
+const root = createRoot(document.getElementById('root') as HTMLElement);
+const tree = (
   <StrictMode>
     <AuthGate>
       <App />
     </AuthGate>
-  </StrictMode>,
+  </StrictMode>
 );
+if (import.meta.env.DEV) {
+  // React Buddy 仅在 IDE 开发预览时加载，不进入生产首屏包
+  void import('../dev/DevRoot')
+    .then(({ DevRoot }) => root.render(<DevRoot>{tree}</DevRoot>))
+    .catch(() => root.render(tree));
+} else {
+  root.render(tree);
+}

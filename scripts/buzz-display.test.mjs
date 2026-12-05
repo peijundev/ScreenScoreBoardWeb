@@ -434,4 +434,66 @@ test('独立显示端：抢答临时计时器与锁定突显', { skip: skipReaso
     ),
     '队长卡片模式下，团队加分突显队长卡片',
   );
+
+  // 团队 PK：两队总分、分差、成员开关与 ?view=pk
+  const team2 = await adminWs.op('addTeam', { projectId, name: 'PK乙队' });
+  await api(admin, `/projects/${projectId}/settings`, {
+    method: 'PATCH',
+    body: JSON.stringify({
+      patch: {
+        featureTeamPk: true,
+        displayView: 'pk',
+        pkTeamAId: team.teamId,
+        pkTeamBId: team2.teamId,
+        pkShowMembers: true,
+        pkShowDelta: true,
+        pkShowAvatars: true,
+        pkScale: 1,
+        pkAnimEnabled: true,
+        pkVsText: '对决',
+      },
+    }),
+  });
+  await send('Page.navigate', {
+    url: `${BASE}/display-v2?project=${encodeURIComponent(projectId)}&view=pk`,
+  });
+  assert.ok(await waitFor(`document.querySelector('#pk.pk-view')`, 8000), '团队 PK 视图渲染');
+  const pkText = await evalJs(`document.querySelector('#pk')?.textContent || ''`);
+  assert.ok(pkText.includes('突显队') && pkText.includes('PK乙队'), 'PK 显示两队');
+  assert.ok(pkText.includes('对决'), 'PK 使用自定义 VS 文字');
+  assert.equal(
+    await evalJs(`Boolean(document.querySelector('#pk .pk-member'))`),
+    true,
+    'PK 显示成员明细',
+  );
+  assert.ok(
+    (await evalJs(`document.querySelector('#pk .pk-diff')?.textContent || ''`)).includes('领先'),
+    'PK 显示分差',
+  );
+  await api(admin, `/projects/${projectId}/settings`, {
+    method: 'PATCH',
+    body: JSON.stringify({ patch: { pkShowMembers: false } }),
+  });
+  await new Promise((r) => setTimeout(r, 400));
+  assert.equal(
+    await evalJs(`Boolean(document.querySelector('#pk .pk-member'))`),
+    false,
+    '关闭成员明细后不渲染成员',
+  );
+  await api(admin, `/projects/${projectId}/settings`, {
+    method: 'PATCH',
+    body: JSON.stringify({
+      patch: {
+        displayView: 'cards',
+        featureCarousel: true,
+        carouselViews: ['pk', 'cards'],
+        carouselIntervalSec: 3,
+      },
+    }),
+  });
+  await send('Page.navigate', {
+    url: `${BASE}/display-v2?project=${encodeURIComponent(projectId)}`,
+  });
+  assert.ok(await waitFor(`document.querySelector('#pk.pk-view')`, 8000), '轮播从团队 PK 开始');
+  assert.ok(await waitFor(`document.querySelector('.board')`, 6000), '轮播切换到计分板');
 });

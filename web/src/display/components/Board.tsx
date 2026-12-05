@@ -1,4 +1,4 @@
-import { memo, type CSSProperties, type JSX, type RefObject } from 'react';
+import { memo, useEffect, useRef, useState, type CSSProperties, type JSX, type RefObject } from 'react';
 import type { Layout, Person, Project, Settings, Team } from '../../shared/types';
 import type { ThemeV2, ThemeWidget } from '../../shared/theme';
 import { WidgetView, type WidgetContext } from '../theme/widgets';
@@ -10,6 +10,7 @@ import {
   round2,
   scoreClass,
   shelfLayouts,
+  teamTotal,
   type Item,
 } from '../lib/core';
 
@@ -417,6 +418,137 @@ function MemberChip({
       )}
       {editable && <span className="resize-handle" data-handle />}
     </div>
+  );
+}
+
+function PkScore({
+  value,
+  animate,
+  durationMs,
+}: {
+  value: number;
+  animate: boolean;
+  durationMs: number;
+}): JSX.Element {
+  const previous = useRef(value);
+  const [delta, setDelta] = useState(0);
+  useEffect(() => {
+    const diff = round2(value - previous.current);
+    previous.current = value;
+    if (!animate || !diff) return undefined;
+    setDelta(diff);
+    const timer = window.setTimeout(() => setDelta(0), durationMs);
+    return () => window.clearTimeout(timer);
+  }, [value, animate, durationMs]);
+  return (
+    <div
+      className={'pk-score' + (delta ? ' pk-bump' : '')}
+      style={{ ['--pk-anim-duration' as string]: durationMs + 'ms' }}
+    >
+      {delta !== 0 && (
+        <span className="pk-delta">{delta > 0 ? '+' : ''}{delta}</span>
+      )}
+      <span className="score-num">{value}</span>
+    </div>
+  );
+}
+
+function PkSide({
+  project,
+  team,
+  settings,
+  leader,
+}: {
+  project: Project;
+  team: Team;
+  settings: Settings;
+  leader: boolean;
+}): JSX.Element {
+  const members = Object.values(project.people)
+    .filter((person) => person.teamId === team.id)
+    .sort((a, b) => b.score - a.score || (a.order ?? 0) - (b.order ?? 0));
+  const total = teamTotal(project, team);
+  return (
+    <section
+      className={'pk-side' + (settings.pkShowLeader !== false && leader ? ' pk-leader' : '')}
+      data-team-id={team.id}
+    >
+      <header className="pk-team-head">
+        {settings.pkShowAvatars !== false && (
+          <img className="pk-avatar" src={avatarURL(team, 128)} alt="" />
+        )}
+        <div className="pk-team-name">{team.name}</div>
+        {team.bio && <div className="pk-team-bio">{team.bio}</div>}
+      </header>
+      <PkScore
+        value={total}
+        animate={settings.pkAnimEnabled !== false}
+        durationMs={Number(settings.pkAnimDurationMs) || 500}
+      />
+      {settings.pkShowMembers !== false && (
+        <div className="pk-members">
+          {members.map((person) => (
+            <div className="pk-member" key={person.id}>
+              <img src={avatarURL(person, 48)} alt="" />
+              <span className="pk-member-name">{person.name}</span>
+              <span className={'pk-member-score ' + scoreClass(person.score)}>{person.score}</span>
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
+export function PkView({
+  project,
+  settings,
+}: {
+  project: Project;
+  settings: Settings;
+}): JSX.Element {
+  const ordered = Object.values(project.teams).sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+  const ranked = [...ordered].sort(
+    (a, b) => teamTotal(project, b) - teamTotal(project, a) || (a.order ?? 0) - (b.order ?? 0),
+  );
+  const teamA = (settings.pkTeamAId && project.teams[settings.pkTeamAId]) || ranked[0] || null;
+  const teamB =
+    (settings.pkTeamBId && project.teams[settings.pkTeamBId] && settings.pkTeamBId !== teamA?.id
+      ? project.teams[settings.pkTeamBId]
+      : ranked.find((team) => team.id !== teamA?.id)) || null;
+
+  if (!teamA || !teamB) {
+    return (
+      <main id="pk" className="pk-view pk-empty">
+        <p>团队 PK 至少需要两个团队</p>
+      </main>
+    );
+  }
+
+  const totalA = teamTotal(project, teamA);
+  const totalB = teamTotal(project, teamB);
+  const diff = round2(totalA - totalB);
+  const leaderA = diff > 0;
+  const leaderB = diff < 0;
+  const deltaText = diff === 0
+    ? '平局'
+    : (leaderA ? teamA.name : teamB.name) + ' 领先 ' + Math.abs(diff) + ' 分';
+
+  return (
+    <main
+      id="pk"
+      className="pk-view"
+      style={{ ['--pk-scale' as string]: Number(settings.pkScale) || 1 }}
+      data-pk-a={teamA.id}
+      data-pk-b={teamB.id}
+    >
+      <PkSide project={project} team={teamA} settings={settings} leader={leaderA} />
+      <div className="pk-vs">
+        <div className="pk-vs-text">{settings.pkVsText || 'VS'}</div>
+        {settings.pkShowDelta !== false && <div className="pk-diff">{deltaText}</div>}
+      </div>
+      <PkSide project={project} team={teamB} settings={settings} leader={leaderB} />
+    </main>
   );
 }
 

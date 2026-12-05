@@ -488,6 +488,44 @@ function BuzzBar({ project }: { project: Project }): JSX.Element {
     }
   }
 
+  async function next(): Promise<void> {
+    setBusy(true);
+    try {
+      await projectOp(project.id, 'buzzNext');
+    } catch (err) {
+      toast((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const history = (runtime?.buzzHistory?.[project.id] ?? [])
+    .slice(-Math.max(1, Number(project.settings.buzzHistoryLimit) || 5))
+    .reverse();
+  const showHistory = project.settings.buzzHistoryEnabled !== false && history.length > 0;
+
+  useEffect(() => {
+    if (project.settings.buzzHotkeys === false) return undefined;
+    function onKey(event: KeyboardEvent): void {
+      if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
+      const target = event.target as HTMLElement | null;
+      if (target?.closest('input, textarea, select, button, a, [contenteditable="true"]')) return;
+      if (event.code === 'Space') {
+        event.preventDefault();
+        if (busy || !enabled || !memberConsole) return;
+        if (buzz) void end();
+        else void start();
+      } else if (event.key === 'n' || event.key === 'N') {
+        event.preventDefault();
+        if (busy || !buzz) return;
+        void next();
+      }
+    }
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [buzz, busy, enabled, memberConsole, project.id, project.settings.buzzHotkeys]);
+
   return (
     <div className="preview-buzz-bar">
       <strong>抢答</strong>
@@ -500,6 +538,14 @@ function BuzzBar({ project }: { project: Project }): JSX.Element {
         开始抢答
       </button>
       <button
+        className="btn small"
+        type="button"
+        disabled={!buzz || busy}
+        onClick={() => { void next(); }}
+      >
+        下一轮
+      </button>
+      <button
         className="btn small danger"
         type="button"
         disabled={!buzz || busy}
@@ -508,6 +554,20 @@ function BuzzBar({ project }: { project: Project }): JSX.Element {
         结束抢答
       </button>
       <span className={'hint' + (buzz ? ' is-live' : '')}>{status}</span>
+      {enabled && project.settings.buzzHotkeys !== false && (
+        <span className="hint">空格 开始/结束 · N 下一轮</span>
+      )}
+      {showHistory && (
+        <span className="buzz-history">
+          {history.map((entry) => (
+            <span className="buzz-history-item" key={entry.roundId}>
+              第 {entry.roundId} 轮 · {entry.winner
+                ? entry.winner.personName + (entry.winner.teamName ? `（${entry.winner.teamName}）` : '')
+                : '无人抢答'}
+            </span>
+          ))}
+        </span>
+      )}
       {!enabled && (
         <span className="hint">在「人员功能菜单」中启用抢答模式</span>
       )}
@@ -726,13 +786,20 @@ function QuickBar({
             const extra: Record<string, unknown> = {};
             if (next === 'leaderboard') extra.featureLeaderboard = true;
             if (next === 'welcome') extra.featureWelcome = true;
+            if (next === 'pk') extra.featureTeamPk = true;
             patch({ displayView: next, ...extra });
           }}
         >
           <option value="cards">计分板</option>
           <option value="leaderboard">排行榜</option>
           <option value="welcome">欢迎幕布</option>
+          <option value="pk" disabled={Object.keys(project.teams).length < 2}>
+            团队 PK{Object.keys(project.teams).length < 2 ? '（至少两个团队）' : ''}
+          </option>
         </select>
+        {s.featureCarousel === true && Array.isArray(s.carouselViews) && s.carouselViews.length > 1 && (
+          <span className="hint">轮播已开启，视图选择仅在关闭轮播后生效</span>
+        )}
       </label>
     </div>
   );

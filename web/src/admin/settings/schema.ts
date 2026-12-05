@@ -87,6 +87,32 @@ export const SETTINGS_GROUPS: Group[] = [
     ],
   },
   {
+    title: '团队 PK',
+    tab: 'layout',
+    fields: [
+      { t: 'check', k: 'featureTeamPk', label: '启用团队 PK 视图' },
+      { t: 'custom', id: 'pkTeams' },
+      { t: 'check', k: 'pkShowMembers', label: '显示成员明细' },
+      { t: 'check', k: 'pkShowAvatars', label: '显示团队头像' },
+      { t: 'check', k: 'pkShowDelta', label: '显示分差与领先方' },
+      { t: 'check', k: 'pkShowLeader', label: '领先方高亮' },
+      { t: 'range', k: 'pkScale', label: 'PK 整体缩放', min: 0.8, max: 1.6, step: 0.05, fmt: 'x', unit: ' 倍' },
+      { t: 'check', k: 'pkAnimEnabled', label: '分数变化动画' },
+      {
+        t: 'range',
+        k: 'pkAnimDurationMs',
+        label: '动画时长',
+        min: 100,
+        max: 2000,
+        step: 50,
+        fmt: 'num',
+        unit: ' ms',
+        disabled: (s) => s.pkAnimEnabled === false,
+      },
+      { t: 'text', k: 'pkVsText', label: '中间 VS 文字', max: 6 },
+    ],
+  },
+  {
     title: '背景',
     tab: 'appearance',
     fields: [

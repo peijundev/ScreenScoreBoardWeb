@@ -2866,3 +2866,58 @@ body[data-theme^="android"] ::-webkit-scrollbar-thumb {
   .welcome-grid { grid-template-columns: 1fr; }
   .welcome-brand h1 { font-size: 28px; }
 }
+
+/* 团队 PK 与轮播设置 */
+.pk-team-selects {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.pk-team-selects label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.pk-team-selects select { min-width: 0; flex: 1 1 auto; }
+.carousel-views {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.carousel-view-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+}
+.carousel-view-row.is-on {
+  border-color: var(--card-border);
+  background: var(--subcard);
+}
+.carousel-view-row .check { flex: 1 1 auto; }
+.carousel-view-index {
+  min-width: 20px;
+  text-align: center;
+  color: var(--accent);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 抢答轮次历史 */
+.buzz-history {
+  display: flex;
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.buzz-history-item {
+  padding: 1px 6px;
+  border: 1px solid var(--card-border);
+  border-radius: 999px;
+  color: var(--text-dim);
+  font-size: 11px;
+  white-space: nowrap;
+}

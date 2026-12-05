@@ -114,6 +114,11 @@ export function playPresetSound(id: string, delta: number, volume: number): void
   }
 }
 
+/** 抢答提示音：开始/抢到；音量与开关由调用方判断。 */
+export function playBuzzSound(kind: 'start' | 'win', volume: number): void {
+  playPresetSound(kind === 'start' ? 'rise' : 'chime', 1, volume);
+}
+
 /** 播放已导入的音频文件（sounds/xxx.mp3） */
 export function playSoundFile(path: string, volume: number): void {
   const clean = String(path || '').replace(/^\/+/, '');

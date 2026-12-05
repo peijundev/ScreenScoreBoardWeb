@@ -8,9 +8,11 @@ const scoreLogs = new Map();    // projectId -> [{ at, label, delta }]
 const scoreEvents = new Map();  // projectId -> [{ seq, targetType, targetId, delta, at }]
 const spotlightEvents = new Map(); // projectId -> [{ seq, targetType, targetId, at, durationMs? }]
 const buzzes = new Map();       // projectId -> { roundId, mode, phase, startedAt, endsAt, durationMs, winner, timer }
+const buzzHistory = new Map();  // projectId -> [{ roundId, mode, startedAt, endedAt, winner }]
 
 const SCORE_LOG_LIMIT = 200;
 const SCORE_EVENT_LIMIT = 20;
+const BUZZ_HISTORY_LIMIT = 50;
 const SPOTLIGHT_EVENT_LIMIT = 20;
 let scoreSeq = 0;
 let spotlightSeq = 0;
@@ -285,9 +287,23 @@ function endBuzz(projectId) {
     return false;
   }
   stopBuzzTimer(entry);
+  const history = buzzHistory.get(projectId) || [];
+  history.push({
+    roundId: entry.roundId,
+    mode: entry.mode,
+    startedAt: entry.startedAt,
+    endedAt: Date.now(),
+    winner: entry.winner || null,
+  });
+  while (history.length > BUZZ_HISTORY_LIMIT) history.shift();
+  buzzHistory.set(projectId, history);
   buzzes.delete(projectId);
   resetCountdown(projectId);
   return true;
+}
+
+function getBuzzHistory(projectId) {
+  return buzzHistory.get(projectId) || [];
 }
 
 function getBuzz(projectId) {
@@ -314,6 +330,7 @@ function clearProjectRuntime(projectId) {
   clearUndo(projectId);
   scoreLogs.delete(projectId);
   scoreEvents.delete(projectId);
+  buzzHistory.delete(projectId);
   spotlightEvents.delete(projectId);
 }
 
@@ -347,6 +364,10 @@ function getRuntimeSnapshot() {
   for (const [projectId, entry] of buzzes) {
     snapshotBuzz[projectId] = compactBuzz(entry);
   }
+  const snapshotBuzzHistory = {};
+  for (const [projectId, history] of buzzHistory) {
+    if (history.length) snapshotBuzzHistory[projectId] = history.slice();
+  }
   return {
     undoCounts,
     undoLabels: undoLabelsMap,
@@ -355,6 +376,7 @@ function getRuntimeSnapshot() {
     countdowns: snapshotCountdowns,
     spotlightEvents: snapshotSpotlights,
     buzz: snapshotBuzz,
+    buzzHistory: snapshotBuzzHistory,
     serverNow: Date.now(),
   };
 }
@@ -383,6 +405,7 @@ module.exports = {
   lockBuzz,
   endBuzz,
   getBuzz,
+  getBuzzHistory,
   clearProjectRuntime,
   getRuntimeSnapshot,
   setBroadcaster,

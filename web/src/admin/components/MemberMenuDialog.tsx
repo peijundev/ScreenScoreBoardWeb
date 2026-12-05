@@ -363,6 +363,25 @@ export default function MemberMenuDialog({
   const [buzzShowStartPrompt, setBuzzShowStartPrompt] = useState(
     project.settings.buzzShowStartPrompt !== false,
   );
+  const [buzzSoundEnabled, setBuzzSoundEnabled] = useState(
+    project.settings.buzzSoundEnabled !== false,
+  );
+  const [buzzSoundVolume, setBuzzSoundVolume] = useState(
+    clampScore(project.settings.buzzSoundVolume, 0, 1, 0.6),
+  );
+  const [buzzSoundStartEnabled, setBuzzSoundStartEnabled] = useState(
+    project.settings.buzzSoundStartEnabled !== false,
+  );
+  const [buzzSoundWinEnabled, setBuzzSoundWinEnabled] = useState(
+    project.settings.buzzSoundWinEnabled !== false,
+  );
+  const [buzzHistoryEnabled, setBuzzHistoryEnabled] = useState(
+    project.settings.buzzHistoryEnabled !== false,
+  );
+  const [buzzHistoryLimit, setBuzzHistoryLimit] = useState(
+    clampInt(project.settings.buzzHistoryLimit, 1, 20, 5),
+  );
+  const [buzzHotkeys, setBuzzHotkeys] = useState(project.settings.buzzHotkeys !== false);
   const [buzzPreview, setBuzzPreview] = useState<'off' | 'prepare' | 'open' | 'winner' | 'locked'>('off');
 
   useEffect(() => {
@@ -509,6 +528,13 @@ export default function MemberMenuDialog({
           buzzLoserHint,
           buzzStopTimerOnWin,
           buzzShowStartPrompt,
+          buzzSoundEnabled,
+          buzzSoundVolume,
+          buzzSoundStartEnabled,
+          buzzSoundWinEnabled,
+          buzzHistoryEnabled,
+          buzzHistoryLimit,
+          buzzHotkeys,
         },
       });
       toast('人员菜单已保存');
@@ -698,6 +724,74 @@ export default function MemberMenuDialog({
                 onChange={(e) => setBuzzShowStartPrompt(e.target.checked)}
               />
               倒计时结束后显示「开始抢答」
+            </label>
+            <label className="member-check">
+              <input
+                type="checkbox"
+                checked={buzzSoundEnabled}
+                disabled={!buzzEnabled}
+                onChange={(e) => setBuzzSoundEnabled(e.target.checked)}
+              />
+              抢答音效
+            </label>
+            <label>
+              音效音量
+              <NumberInput
+                value={buzzSoundVolume}
+                min={0}
+                max={1}
+                step={0.05}
+                decimal
+                disabled={!buzzEnabled || !buzzSoundEnabled}
+                onChange={(value) => setBuzzSoundVolume(value)}
+              />
+            </label>
+            <label className="member-check">
+              <input
+                type="checkbox"
+                checked={buzzSoundStartEnabled}
+                disabled={!buzzEnabled || !buzzSoundEnabled}
+                onChange={(e) => setBuzzSoundStartEnabled(e.target.checked)}
+              />
+              开始抢答音
+            </label>
+            <label className="member-check">
+              <input
+                type="checkbox"
+                checked={buzzSoundWinEnabled}
+                disabled={!buzzEnabled || !buzzSoundEnabled}
+                onChange={(e) => setBuzzSoundWinEnabled(e.target.checked)}
+              />
+              抢到音
+            </label>
+            <label className="member-check">
+              <input
+                type="checkbox"
+                checked={buzzHistoryEnabled}
+                disabled={!buzzEnabled}
+                onChange={(e) => setBuzzHistoryEnabled(e.target.checked)}
+              />
+              显示轮次历史
+            </label>
+            <label>
+              保留轮数
+              <NumberInput
+                value={buzzHistoryLimit}
+                min={1}
+                max={20}
+                step={1}
+                disabled={!buzzEnabled || !buzzHistoryEnabled}
+                onChange={(value) => setBuzzHistoryLimit(value)}
+              />
+            </label>
+            <label className="member-check">
+              <input
+                type="checkbox"
+                checked={buzzHotkeys}
+                disabled={!buzzEnabled}
+                onChange={(e) => setBuzzHotkeys(e.target.checked)}
+              />
+              预览面板快捷键（空格 / N）
             </label>
             <label>
               预览队员抢答状态

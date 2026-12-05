@@ -856,6 +856,13 @@ async function main() {
       buzzLoserHint: false,
       buzzStopTimerOnWin: true,
       buzzShowStartPrompt: true,
+      buzzSoundEnabled: false,
+      buzzSoundVolume: 0.35,
+      buzzSoundStartEnabled: false,
+      buzzSoundWinEnabled: true,
+      buzzHistoryEnabled: false,
+      buzzHistoryLimit: 8,
+      buzzHotkeys: false,
     },
   });
   s = await viewer.waitState((st) => (P(st).settings.memberMenus || []).length === 1);
@@ -874,7 +881,14 @@ async function main() {
     P(s).settings.buzzRunButtonAction === true &&
     P(s).settings.buzzLoserHint === false &&
     P(s).settings.buzzStopTimerOnWin === true &&
-    P(s).settings.buzzShowStartPrompt === true,
+    P(s).settings.buzzShowStartPrompt === true &&
+    P(s).settings.buzzSoundEnabled === false &&
+    P(s).settings.buzzSoundVolume === 0.35 &&
+    P(s).settings.buzzSoundStartEnabled === false &&
+    P(s).settings.buzzSoundWinEnabled === true &&
+    P(s).settings.buzzHistoryEnabled === false &&
+    P(s).settings.buzzHistoryLimit === 8 &&
+    P(s).settings.buzzHotkeys === false,
   '抢答设置同步');
   await adminOp('updateSettings', { patch: { buzzTimerMode: 'later' } })
     .catch((e) => assert(/计时器模式/.test(e.message), '非法抢答计时器模式被拒绝'));
@@ -890,6 +904,12 @@ async function main() {
     .catch((e) => assert(/按钮范围/.test(e.message), '非法抢答按钮范围被拒绝'));
   await adminOp('updateSettings', { patch: { buzzShowStartPrompt: 'yes' } })
     .catch((e) => assert(/布尔/.test(e.message), '非法抢答开始提示开关被拒绝'));
+  await adminOp('updateSettings', { patch: { buzzSoundVolume: 2 } })
+    .catch((e) => assert(/音效音量/.test(e.message), '非法抢答音效音量被拒绝'));
+  await adminOp('updateSettings', { patch: { buzzHistoryLimit: 0 } })
+    .catch((e) => assert(/历史保留/.test(e.message), '非法抢答历史轮数被拒绝'));
+  await adminOp('updateSettings', { patch: { buzzHotkeys: 'yes' } })
+    .catch((e) => assert(/布尔/.test(e.message), '非法抢答快捷键开关被拒绝'));
   await adminOp('updateSettings', { patch: { memberMenus: 'x' } })
     .catch((e) => assert(/数组/.test(e.message), '非法人员菜单类型被拒绝'));
   await adminOp('updateSettings', { patch: { memberMenus: [memberMenu([], { columns: 0 })] } })
@@ -922,6 +942,13 @@ async function main() {
       buzzLoserHint: false,
       buzzStopTimerOnWin: true,
       buzzShowStartPrompt: true,
+      buzzSoundEnabled: false,
+      buzzSoundVolume: 0.35,
+      buzzSoundStartEnabled: false,
+      buzzSoundWinEnabled: true,
+      buzzHistoryEnabled: false,
+      buzzHistoryLimit: 8,
+      buzzHotkeys: false,
     },
   });
 
@@ -1474,14 +1501,14 @@ async function main() {
     patch: {
       featureMarquee: true, marqueeText: '欢迎来到比赛',
       featureWelcome: true, welcomeText: '欢迎光临', welcomeBgColor: '#123456',
-      featureCarousel: true, carouselViews: ['cards', 'leaderboard', 'welcome'],
+      featureCarousel: true, carouselViews: ['cards', 'leaderboard', 'welcome', 'pk'],
       carouselIntervalSec: 10,
     },
   });
   s = await viewer.waitState((st) => P(st).settings.featureWelcome === true);
   assert(P(s).settings.marqueeText === '欢迎来到比赛' &&
     P(s).settings.welcomeText === '欢迎光临' && P(s).settings.welcomeBgColor === '#123456' &&
-    P(s).settings.carouselViews.length === 3 && P(s).settings.carouselIntervalSec === 10,
+    P(s).settings.carouselViews.length === 4 && P(s).settings.carouselIntervalSec === 10,
     '跑马灯/欢迎幕布/轮播设置同步');
   await adminOp('updateSettings', { patch: { carouselViews: ['cards', 'badview'] } }).catch((e) => {
     assert(/轮播视图/.test(e.message), '非法轮播视图被拒绝');
@@ -1489,6 +1516,54 @@ async function main() {
   await adminOp('updateSettings', { patch: { carouselIntervalSec: 1 } }).catch((e) => {
     assert(/轮播间隔/.test(e.message), '非法轮播间隔被拒绝');
   });
+  // 团队 PK：设置同步、交叉校验与删除团队清理
+  const pkA = await adminOp('addTeam', { name: 'PK 甲队' });
+  const pkB = await adminOp('addTeam', { name: 'PK 乙队' });
+  await adminOp('updateSettings', {
+    patch: {
+      featureTeamPk: true,
+      displayView: 'pk',
+      pkTeamAId: pkA.result.teamId,
+      pkTeamBId: pkB.result.teamId,
+      pkShowMembers: false,
+      pkShowAvatars: true,
+      pkShowDelta: true,
+      pkShowLeader: true,
+      pkScale: 1.2,
+      pkAnimEnabled: false,
+      pkAnimDurationMs: 300,
+      pkVsText: '对决',
+      carouselViews: ['cards', 'pk'],
+    },
+  });
+  s = await viewer.waitState((st) => P(st).settings.featureTeamPk === true);
+  assert(P(s).settings.displayView === 'pk' &&
+    P(s).settings.pkTeamAId === pkA.result.teamId &&
+    P(s).settings.pkTeamBId === pkB.result.teamId &&
+    P(s).settings.pkShowMembers === false &&
+    P(s).settings.pkScale === 1.2 && P(s).settings.pkAnimDurationMs === 300 &&
+    P(s).settings.pkVsText === '对决' && P(s).settings.carouselViews.includes('pk'),
+    '团队 PK 设置同步');
+  await adminOp('updateSettings', { patch: { pkScale: 2 } }).catch((e) => {
+    assert(/PK 缩放/.test(e.message), '非法 PK 缩放被拒绝');
+  });
+  await adminOp('updateSettings', { patch: { pkVsText: '1234567' } }).catch((e) => {
+    assert(/PK VS/.test(e.message), 'PK VS 文字过长被拒绝');
+  });
+  await adminOp('updateSettings', { patch: { pkTeamBId: pkA.result.teamId } }).catch((e) => {
+    assert(/不同团队/.test(e.message), 'PK 不能选择同一团队');
+  });
+  await adminOp('updateSettings', { patch: { pkTeamBId: 'team_nope' } }).catch((e) => {
+    assert(/PK 团队不存在/.test(e.message), 'PK 团队不存在被拒绝');
+  });
+  await adminOp('removeTeam', { teamId: pkB.result.teamId });
+  s = await viewer.waitState((st) => P(st).settings.pkTeamBId === '');
+  assert(true, '删除团队后清理 PK 队伍引用');
+  await adminOp('updateSettings', { patch: { featureTeamPk: false } });
+  s = await viewer.waitState((st) => P(st).settings.displayView === 'cards');
+  assert(true, '关闭 PK 后视图回退计分板');
+  await adminOp('removeTeam', { teamId: pkA.result.teamId });
+  await adminOp('updateSettings', { patch: { carouselViews: ['cards', 'leaderboard', 'welcome'] } });
   await adminOp('updateSettings', { patch: { bgmEnabled: true, bgmVolume: 0.6, bgmLoop: false } });
   s = await viewer.waitState((st) => P(st).settings.bgmEnabled === true);
   assert(P(s).settings.bgmVolume === 0.6 && P(s).settings.bgmLoop === false, '背景音乐设置同步');
@@ -1752,7 +1827,14 @@ async function main() {
     rp.settings.buzzRunButtonAction === true &&
     rp.settings.buzzLoserHint === false &&
     rp.settings.buzzStopTimerOnWin === true &&
-    rp.settings.buzzShowStartPrompt === true,
+    rp.settings.buzzShowStartPrompt === true &&
+    rp.settings.buzzSoundEnabled === false &&
+    rp.settings.buzzSoundVolume === 0.35 &&
+    rp.settings.buzzSoundStartEnabled === false &&
+    rp.settings.buzzSoundWinEnabled === true &&
+    rp.settings.buzzHistoryEnabled === false &&
+    rp.settings.buzzHistoryLimit === 8 &&
+    rp.settings.buzzHotkeys === false,
   '重启后抢答设置恢复');
   assert(!restored.runtime.buzz?.[projectId] && !restored.runtime.countdowns[projectId],
     '重启后抢答与计时器运行态清空');

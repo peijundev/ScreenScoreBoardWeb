@@ -170,6 +170,8 @@ export interface RuntimeSnapshot {
   scoreEvents?: Record<string, ScoreEvent[]>;
   countdowns: Record<string, CountdownRuntime>;
   spotlightEvents?: Record<string, SpotlightEvent[]>;
+  buzz?: Record<string, unknown>;
+  buzzHistory?: Record<string, unknown[]>;
   serverNow?: number;
 }
 

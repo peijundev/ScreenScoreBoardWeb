@@ -49,12 +49,21 @@ test('抢答设置默认值与权限契约', () => {
   assert.equal(DEFAULT_SETTINGS.buzzLoserHint, true);
   assert.equal(DEFAULT_SETTINGS.buzzStopTimerOnWin, true);
   assert.equal(DEFAULT_SETTINGS.buzzShowStartPrompt, true);
+  assert.equal(DEFAULT_SETTINGS.buzzSoundEnabled, true);
+  assert.equal(DEFAULT_SETTINGS.buzzSoundVolume, 0.6);
+  assert.equal(DEFAULT_SETTINGS.buzzSoundStartEnabled, true);
+  assert.equal(DEFAULT_SETTINGS.buzzSoundWinEnabled, true);
+  assert.equal(DEFAULT_SETTINGS.buzzHistoryEnabled, true);
+  assert.equal(DEFAULT_SETTINGS.buzzHistoryLimit, 5);
+  assert.equal(DEFAULT_SETTINGS.buzzHotkeys, true);
 
   assert.ok(Object.prototype.hasOwnProperty.call(OPS, 'buzzStart'));
   assert.ok(Object.prototype.hasOwnProperty.call(OPS, 'buzzEnd'));
+  assert.ok(Object.prototype.hasOwnProperty.call(OPS, 'buzzNext'));
   assert.ok(Object.prototype.hasOwnProperty.call(OPS, 'buzzPress'));
   assert.equal(OP_MIN_ROLE.buzzStart, 'admin');
   assert.equal(OP_MIN_ROLE.buzzEnd, 'admin');
+  assert.equal(OP_MIN_ROLE.buzzNext, 'admin');
   assert.equal(OP_MIN_ROLE.buzzPress, 'member');
   assert.equal(canOp('member', 'buzzPress'), true);
   assert.equal(canOp('member', 'buzzStart'), false);
@@ -80,6 +89,10 @@ test('抢答设置校验：合法值与非法值', () => {
   assert.equal(v.buzzStopTimerOnWin(true), true);
   assert.equal(v.buzzShowStartPrompt(true), true);
   assert.equal(v.buzzShowStartPrompt(false), false);
+  assert.equal(v.buzzSoundEnabled(false), false);
+  assert.equal(v.buzzSoundVolume(0.35), 0.35);
+  assert.equal(v.buzzHistoryLimit(20), 20);
+  assert.equal(v.buzzHotkeys(false), false);
 
   assert.throws(() => v.buzzTimerMode('later'), /计时器模式/);
   assert.throws(() => v.buzzDurationSec(0), /倒计时时长/);
@@ -89,6 +102,9 @@ test('抢答设置校验：合法值与非法值', () => {
   assert.throws(() => v.buzzScoreDelta(10001), /加分/);  assert.throws(() => v.buzzButtonMode('some'), /按钮范围/);
   assert.throws(() => v.buzzRunButtonAction('yes'), /布尔/);
   assert.throws(() => v.buzzShowStartPrompt('yes'), /布尔/);
+  assert.throws(() => v.buzzSoundVolume(2), /音效音量/);
+  assert.throws(() => v.buzzHistoryLimit(0), /历史保留/);
+  assert.throws(() => v.buzzHotkeys('yes'), /布尔/);
 });
 
 test('人员菜单按钮 buzz 字段缺省为 true', () => {
@@ -137,6 +153,10 @@ test('抢答界面与显示端接线契约', () => {
   assert.ok(coreSrc.includes('clearPersistentSpotlights') && coreSrc.includes('persistent'), '锁定突显独立注册');
   assert.ok(overlaySrc.includes('force'), '抢答期间强制显示计时器');
   assert.ok(displayCss.includes('spotlight-locked'), '锁定突显层级样式存在');
+  assert.ok(appSrc.includes('playBuzzSound') && appSrc.includes('buzzSoundEnabled'), '显示端消费抢答音效');
+  assert.ok(previewSrc.includes('buzzNext') && previewSrc.includes('下一轮'), '预览面板支持下一轮');
+  assert.ok(previewSrc.includes('buzzHotkeys'), '预览面板支持快捷键开关');
+  assert.ok(dialogSrc.includes('buzzHistoryLimit') && dialogSrc.includes('buzzSoundVolume'), '人员菜单可调抢答音效与历史');
 });
 
 // ---------- 集成测试 ----------
@@ -383,6 +403,16 @@ test('抢答：准备计时、第一个获胜、锁定保留直到结束', async
     await admin.op('buzzEnd', { projectId });
     runtime = await waitRuntime((r) => !r.buzz?.[projectId]);
     assert.ok(!runtime.countdowns[projectId], '结束抢答清空计时器');
+    assert.equal(runtime.buzzHistory[projectId].length, 1, '结束轮次写入历史');
+    assert.equal(runtime.buzzHistory[projectId][0].winner.personId, winner.personId);
+
+    const nextRound = await admin.op('buzzNext', { projectId });
+    assert.equal(nextRound.phase, 'prepare', '下一轮立即重新开始');
+    runtime = await waitRuntime((r) => r.buzz?.[projectId]);
+    assert.equal(runtime.buzz[projectId].winner, null);
+    await admin.op('buzzEnd', { projectId });
+    runtime = await waitRuntime((r) => !r.buzz?.[projectId]);
+    assert.equal(runtime.buzzHistory[projectId].length, 2, '下一轮结束后历史保留两轮');
   } finally {
     for (const client of clients) { try { client.close(); } catch (_) {} }
     await stopServer(server);
