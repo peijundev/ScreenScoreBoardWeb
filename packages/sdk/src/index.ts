@@ -5,6 +5,7 @@ export * from './http.js';
 export * from './mcp.js';
 export * from './client.js';
 export * from './resources/auth.js';
+export * from './resources/buzz.js';
 export * from './resources/data.js';
 export * from './resources/ops.js';
 export * from './resources/people.js';

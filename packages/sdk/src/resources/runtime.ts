@@ -1,6 +1,7 @@
 import type { HttpClient } from '../http.js';
 import { enc } from '../path.js';
 import type { CountdownRuntime, ProjectRuntime } from '../types.js';
+import { BuzzApi } from './buzz.js';
 
 export interface UndoResult {
   label: string;
@@ -51,9 +52,11 @@ export class CountdownApi {
 
 export class RuntimeApi {
   readonly countdown: CountdownApi;
+  readonly buzz: BuzzApi;
 
   constructor(private readonly http: HttpClient) {
     this.countdown = new CountdownApi(http);
+    this.buzz = new BuzzApi(http);
   }
 
   get(projectId: string): Promise<ProjectRuntime> {

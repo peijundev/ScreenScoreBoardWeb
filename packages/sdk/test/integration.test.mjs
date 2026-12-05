@@ -92,8 +92,42 @@ test('SDK 对真实服务端：登录、记分、突显、令牌与 MCP', { skip
   const settings = await client.settings.get(projectId);
   assert.equal(settings.featureSpotlightTrigger, true);
 
+  await client.settings.update(projectId, {
+    featureBuzzer: true,
+    buzzTimerMode: 'window',
+    buzzDurationSec: 5,
+  });
+  const firstRound = await client.runtime.buzz.start(projectId);
+  assert.ok(firstRound.roundId > 0);
+  assert.equal(firstRound.mode, 'window');
+  assert.equal(firstRound.phase, 'open');
+  const secondRound = await client.runtime.buzz.next(projectId);
+  assert.ok(secondRound.roundId > firstRound.roundId);
+  assert.equal((await client.runtime.buzz.end(projectId)).ended, true);
+
+  const memberUser = await client.auth.users.create({
+    username: 'sdk-member',
+    password: 'member-pass-1',
+    role: 'member',
+    memberProjectId: projectId,
+    memberPersonId: person.id,
+  });
+  assert.equal(memberUser.role, 'member');
+  assert.equal(memberUser.memberProjectId, projectId);
+  assert.equal(memberUser.memberPersonId, person.id);
+  const membersDisabled = await client.auth.users.setMembersDisabled(true);
+  assert.ok(membersDisabled.total >= 1);
+  assert.ok(membersDisabled.count >= 1);
+  const usersAfterDisable = await client.auth.users.list();
+  assert.equal(usersAfterDisable.find((item) => item.id === memberUser.id)?.disabled, true);
+  await client.auth.users.setMembersDisabled(false);
+
   const state = await client.system.state();
   assert.equal(state.projects[projectId].people[person.id].score, 3);
+  assert.ok(
+    (state.runtime.buzzHistory?.[projectId] || []).length >= 1,
+    '运行时快照包含抢答历史',
+  );
   assert.ok(
     (state.runtime.spotlightEvents?.[projectId] || [])
       .some((event) => event.targetId === person.id && event.seq > 0),

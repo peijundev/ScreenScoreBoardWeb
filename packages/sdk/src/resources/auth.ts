@@ -8,6 +8,7 @@ import type {
   CreateTokenInput,
   CreateUserInput,
   MeResult,
+  MemberDisabledResult,
   UpdateUserInput,
   User,
 } from '../types.js';
@@ -19,6 +20,15 @@ export class AuthUsersApi {
     return this.http
       .request<{ users: User[] }>('GET', '/auth/users')
       .then((result) => result.users);
+  }
+
+  /** 批量停用 / 启用全部 role=member 的账号；停用会立即吊销其会话与令牌。 */
+  setMembersDisabled(disabled: boolean): Promise<MemberDisabledResult> {
+    return this.http.request<MemberDisabledResult>(
+      'POST',
+      '/auth/users/members/disabled',
+      { body: { disabled } },
+    );
   }
 
   create(input: CreateUserInput): Promise<User> {

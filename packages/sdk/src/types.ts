@@ -163,6 +163,49 @@ export interface SpotlightEvent {
   durationMs?: number;
 }
 
+export interface BuzzWinner {
+  userId: string;
+  username: string;
+  personId: string;
+  personName: string;
+  teamId: string | null;
+  teamName: string;
+  targetType: 'person' | 'team';
+  targetId: string;
+  targetName: string;
+  buttonId: string;
+  at: number;
+}
+
+export interface BuzzRuntime {
+  roundId: number;
+  mode: 'prepare' | 'window';
+  phase: 'prepare' | 'open' | 'locked';
+  startedAt: number;
+  endsAt: number;
+  durationMs: number;
+  winner: BuzzWinner | null;
+}
+
+export interface BuzzHistoryEntry {
+  roundId: number;
+  mode: 'prepare' | 'window';
+  startedAt: number;
+  endedAt: number;
+  winner: BuzzWinner | null;
+}
+
+export interface BuzzEndResult {
+  ended: boolean;
+}
+
+export interface BuzzPressResult {
+  won: boolean;
+  reason?: string;
+  winner?: BuzzWinner;
+  warning?: string;
+}
+
 export interface RuntimeSnapshot {
   undoCounts: Record<string, number>;
   undoLabels?: Record<string, UndoLabel[]>;
@@ -170,8 +213,8 @@ export interface RuntimeSnapshot {
   scoreEvents?: Record<string, ScoreEvent[]>;
   countdowns: Record<string, CountdownRuntime>;
   spotlightEvents?: Record<string, SpotlightEvent[]>;
-  buzz?: Record<string, unknown>;
-  buzzHistory?: Record<string, unknown[]>;
+  buzz?: Record<string, BuzzRuntime>;
+  buzzHistory?: Record<string, BuzzHistoryEntry[]>;
   serverNow?: number;
 }
 
@@ -268,6 +311,10 @@ export interface User {
   displayName?: string;
   role: Role;
   disabled?: boolean;
+  /** 队员账号绑定的项目；非 member 角色为 null。 */
+  memberProjectId?: string | null;
+  /** 队员账号绑定的人员；非 member 角色为 null。 */
+  memberPersonId?: string | null;
   createdAt?: string;
   updatedAt?: string;
   lastLoginAt?: string | null;
@@ -441,12 +488,23 @@ export interface CreateUserInput {
   password: string;
   role?: Role;
   displayName?: string;
+  /** role=member 时必填：绑定的项目与人员。 */
+  memberProjectId?: string | null;
+  memberPersonId?: string | null;
 }
 
 export interface UpdateUserInput {
   role?: Role;
   displayName?: string;
   disabled?: boolean;
+  memberProjectId?: string | null;
+  memberPersonId?: string | null;
+}
+
+export interface MemberDisabledResult {
+  count: number;
+  total: number;
+  disabled: boolean;
 }
 
 export interface CreateTokenInput {

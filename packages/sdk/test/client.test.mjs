@@ -235,3 +235,47 @@ test('setSession 可恢复已有 Cookie 会话', async () => {
   assert.equal(calls[0].headers.get('cookie'), 'ssb_session=saved-session; ssb_csrf=saved-csrf');
   assert.equal(calls[0].headers.get('x-csrf-token'), 'saved-csrf');
 });
+
+test('抢答、队员绑定与批量停用', async () => {
+  const calls = [];
+  const client = new ScreenScoreBoardClient({
+    baseUrl: 'https://score.example.com',
+    token: 'ssb_test',
+    fetch: mockFetch(async (request) => {
+      calls.push(request);
+      return jsonResponse({ data: { ok: true } });
+    }),
+  });
+
+  await client.runtime.buzz.start('pr 1');
+  await client.runtime.buzz.end('pr_1');
+  await client.runtime.buzz.next('pr_1');
+  await client.runtime.buzz.press('pr_1', 'btn-1');
+
+  assert.equal(
+    calls[0].url,
+    'https://score.example.com/api/v1/projects/pr%201/buzz/start',
+  );
+  assert.equal(calls[0].method, 'POST');
+  assert.equal(calls[1].url, 'https://score.example.com/api/v1/projects/pr_1/buzz/end');
+  assert.equal(calls[2].url, 'https://score.example.com/api/v1/projects/pr_1/buzz/next');
+  assert.equal(calls[3].url, 'https://score.example.com/api/v1/projects/pr_1/buzz/press');
+  assert.deepEqual(JSON.parse(calls[3].body), { buttonId: 'btn-1' });
+
+  await client.auth.users.setMembersDisabled(true);
+  assert.equal(calls[4].url, 'https://score.example.com/api/v1/auth/users/members/disabled');
+  assert.deepEqual(JSON.parse(calls[4].body), { disabled: true });
+
+  await client.auth.users.create({
+    username: 'member-01',
+    password: 'member-pass',
+    role: 'member',
+    memberProjectId: 'pr_1',
+    memberPersonId: 'pe_1',
+  });
+  assert.equal(calls[5].url, 'https://score.example.com/api/v1/auth/users');
+  const body = JSON.parse(calls[5].body);
+  assert.equal(body.role, 'member');
+  assert.equal(body.memberProjectId, 'pr_1');
+  assert.equal(body.memberPersonId, 'pe_1');
+});

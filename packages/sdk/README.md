@@ -4,12 +4,16 @@ ScreenScoreBoard 的 TypeScript / JavaScript SDK，一套代码同时接入 **RE
 
 - 零运行时依赖，Node 24+ / 现代浏览器
 - 支持 `Authorization: Bearer` API 令牌与账号密码会话（自动维护 Cookie / CSRF）
-- 完整的 REST 资源封装：项目、人员、团队、分数、手动突显、设置、运行态、主题、草稿、资源库、备份
+- 完整的 REST 资源封装：项目、人员、团队、分数、手动突显、设置、运行态、抢答、主题、草稿、资源库、备份
+- 队员账号：绑定项目与人员、按账号配置功能菜单、批量停用 / 启用
+- 抢答：开始 / 结束 / 下一轮，以及队员按钮 `press()`
 - MCP 客户端：`initialize`、`tools/list`、`tools/call`、`resources/list`、`resources/read`
 - 统一错误类型、请求超时、`AbortSignal`、自定义 `fetch`
 - ESM + CommonJS 双格式，自带 TypeScript 类型
 
 > 本包是客户端 SDK，不包含计分板服务端。请先部署 ScreenScoreBoard。
+>
+> 0.2.0 新增：`runtime.buzz.*`、`auth.users.setMembersDisabled()`、队员账号绑定字段与抢答运行态类型。变更记录见 [CHANGELOG.md](./CHANGELOG.md)。
 
 ## 安装
 
@@ -170,6 +174,45 @@ await client.runtime.countdown.start(projectId, 300);
 await client.runtime.countdown.pause(projectId);
 await client.runtime.countdown.resume(projectId);
 await client.runtime.countdown.reset(projectId);
+```
+
+### 抢答与队员账号
+
+```ts
+// 先开启项目级抢答（默认关闭）
+await client.settings.update(projectId, {
+  featureBuzzer: true,
+  buzzTimerMode: 'window',
+  buzzDurationSec: 10,
+});
+
+const round = await client.runtime.buzz.start(projectId);
+console.log(round.roundId, round.phase);
+
+await client.runtime.buzz.next(projectId); // 结束当前轮（写入历史）并立即开始下一轮
+await client.runtime.buzz.end(projectId);
+
+// 队员账号必须绑定项目与人员
+const member = await client.auth.users.create({
+  username: 'member-01',
+  password: '至少 8 位',
+  role: 'member',
+  memberProjectId: projectId,
+  memberPersonId: person.id,
+});
+const memberToken = await client.auth.users.createToken(member.id, 'member-device');
+
+// 队员端用人员菜单里的按钮 ID 抢答；只有本轮第一个有效请求返回 won: true
+const memberClient = new ScreenScoreBoardClient({
+  baseUrl: BASE,
+  token: memberToken.token,
+});
+const press = await memberClient.runtime.buzz.press(projectId, 'button-id');
+console.log(press.won, press.reason, press.winner);
+
+// 批量停用 / 启用全部队员账号；停用会吊销其会话与令牌
+const disabled = await client.auth.users.setMembersDisabled(true);
+console.log(disabled.count, disabled.total);
 ```
 
 ### 设置与手动突显

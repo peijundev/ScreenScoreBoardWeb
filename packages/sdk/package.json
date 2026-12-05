@@ -1,7 +1,7 @@
 {
   "name": "@peijundev/screenscoreboard-sdk",
-  "version": "0.1.0",
-  "description": "ScreenScoreBoard REST API v1 与 MCP 的 TypeScript/JavaScript SDK（Node / 浏览器 / AI 接入）",
+  "version": "0.2.0",
+  "description": "ScreenScoreBoard REST API v1 与 MCP 的 TypeScript/JavaScript SDK（Node / 浏览器 / AI 接入，含队员控制台与抢答）",
   "license": "MIT",
   "author": {
     "name": "peijundev"
@@ -26,6 +26,7 @@
   "files": [
     "dist",
     "README.md",
+    "CHANGELOG.md",
     "LICENSE"
   ],
   "sideEffects": false,
