@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useState, type JSX } from 'react';
+import { useCallback, useEffect, useMemo, useState, type JSX } from 'react';
 import Toolbar from './components/Toolbar';
 import PreviewPanel from './components/PreviewPanel';
 import PeoplePanel from './components/PeoplePanel';
 import TeamsPanel from './components/TeamsPanel';
 import SettingsDialog from './components/SettingsDialog';
 import FeaturesDialog from './components/FeaturesDialog';
+import DataDialog from './components/DataDialog';
 import AssetLibraryDialog from './components/AssetLibraryDialog';
 import ThemeEditorDialog from './components/ThemeEditorDialog';
 import ThemeStudioDialog from './theme/studio/ThemeStudioDialog';
@@ -12,6 +13,8 @@ import AccountDialog from './components/AccountDialog';
 import StorageDialog from './components/StorageDialog';
 import BatchAddDialog from './components/BatchAddDialog';
 import MobileNav, { type MobileTab } from './components/MobileNav';
+import WindowDock from './components/WindowDock';
+import { WindowManagerProvider } from './windowManager';
 import MemberConsole from './components/MemberConsole';
 import MemberMenuDialog from './components/MemberMenuDialog';
 import WelcomeScreen from './components/WelcomeScreen';
@@ -22,12 +25,13 @@ import { projectOf, projectsOf, useAppStore } from '../shared/store';
 import { useAuthStore } from '../shared/auth';
 
 type DialogKind =
-  | 'settings' | 'features' | 'assets' | 'theme' | 'studio' | 'account' | 'storage'
+  | 'settings' | 'features' | 'data' | 'assets' | 'theme' | 'studio' | 'account' | 'storage'
   | 'batchPeople' | 'batchTeams' | 'memberMenu';
 
 export default function App(): JSX.Element {
   const snapshot = useAppStore((s) => s.snapshot);
   const connected = useAppStore((s) => s.connected);
+  const sendOp = useAppStore((s) => s.sendOp);
   const authStatus = useAuthStore((s) => s.status);
   const user = authStatus?.user ?? null;
   const authEnabled = authStatus?.authEnabled !== false;
@@ -67,6 +71,32 @@ export default function App(): JSX.Element {
     setDialogs((prev) => (prev.length > 1 ? [prev[prev.length - 1]] : prev));
   }, [mobile]);
 
+  const setDockPosition = useCallback((position: 'bottom' | 'left' | 'right') => {
+    if (!project) return;
+    sendOp('updateSettings', {
+      projectId: project.id,
+      patch: { adminWindowDockPosition: position },
+    }).catch(() => undefined);
+  }, [project, sendOp]);
+
+  const windowManager = useMemo(() => {
+    const settings = project?.settings;
+    const anim = settings ? Number(settings.adminWindowAnimMs) : 160;
+    const rawPosition = settings ? String(settings.adminWindowDockPosition || 'bottom') : 'bottom';
+    const position = rawPosition === 'left' || rawPosition === 'right' ? rawPosition : 'bottom';
+    const threshold = settings ? Number(settings.adminWindowSnapThreshold) : 48;
+    return {
+      enabled: !mobile && (settings ? settings.adminWindowManager !== false : true),
+      dock: !mobile && (settings ? settings.adminWindowDock !== false : true),
+      animMs: Number.isFinite(anim) ? Math.min(600, Math.max(0, anim)) : 160,
+      position: position as 'bottom' | 'left' | 'right',
+      snap: !mobile && (settings ? settings.adminWindowSnap !== false : true),
+      snapThreshold: Number.isFinite(threshold) ? Math.min(160, Math.max(12, threshold)) : 48,
+      fullscreen: !mobile && (settings ? settings.adminWindowFullscreen !== false : true),
+      setPosition: !mobile && project ? setDockPosition : undefined,
+    };
+  }, [mobile, project, setDockPosition]);
+
   const touchTarget = project?.settings.adminTouchTargetSize ?? 44;
   useEffect(() => {
     document.documentElement.style.setProperty('--touch-target', touchTarget + 'px');
@@ -84,7 +114,7 @@ export default function App(): JSX.Element {
   }, [project, projectId]);
 
   return (
-    <>
+    <WindowManagerProvider value={windowManager}>
       {!mobile && !memberMode && projects.length > 0 && (
         <Toolbar
           project={project}
@@ -98,6 +128,7 @@ export default function App(): JSX.Element {
           onSelectProject={setProjectId}
           onOpenSettings={() => openDialog('settings')}
           onOpenFeatures={() => openDialog('features')}
+          onOpenData={() => openDialog('data')}
           onOpenAssets={() => openDialog('assets')}
           onOpenTheme={() => openDialog('theme')}
           onOpenStudio={() => openDialog('studio')}
@@ -147,6 +178,7 @@ export default function App(): JSX.Element {
             onSelectProject={setProjectId}
             onOpenSettings={() => openDialog('settings')}
             onOpenFeatures={() => openDialog('features')}
+            onOpenData={() => openDialog('data')}
             onOpenAssets={() => openDialog('assets')}
             onOpenTheme={() => openDialog('theme')}
             onOpenStudio={() => openDialog('studio')}
@@ -213,6 +245,9 @@ export default function App(): JSX.Element {
       {project && isAdmin && dialogs.includes('features') && (
         <FeaturesDialog project={project} onClose={() => closeDialog('features')} />
       )}
+      {project && isAdmin && dialogs.includes('data') && (
+        <DataDialog project={project} onClose={() => closeDialog('data')} />
+      )}
       {project && isAdmin && dialogs.includes('assets') && (
         <AssetLibraryDialog onClose={() => closeDialog('assets')} />
       )}
@@ -231,7 +266,8 @@ export default function App(): JSX.Element {
       {project && isAdmin && dialogs.includes('memberMenu') && (
         <MemberMenuDialog project={project} onClose={() => closeDialog('memberMenu')} />
       )}
+      <WindowDock />
       <DialogHost />
-    </>
+    </WindowManagerProvider>
   );
 }

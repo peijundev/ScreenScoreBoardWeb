@@ -224,6 +224,13 @@ export interface SettingsFields {
   welcomeBgColor: string;
   featureMobileAdmin: boolean;
   adminTouchTargetSize: number;
+  adminWindowManager: boolean;
+  adminWindowDock: boolean;
+  adminWindowDockPosition: string;
+  adminWindowSnap: boolean;
+  adminWindowSnapThreshold: number;
+  adminWindowFullscreen: boolean;
+  adminWindowAnimMs: number;
   featureMemberConsole: boolean;
   memberButtonsPaused: boolean;
   memberMenus: MemberMenuConfig[];

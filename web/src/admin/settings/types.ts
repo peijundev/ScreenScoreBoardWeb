@@ -37,7 +37,7 @@ export type Field =
   | { t: 'font'; k: string; ck: string; label: string; customLabel: string; visible?: Visible }
   | { t: 'custom'; id: string; visible?: Visible };
 
-export type SettingsTab = 'layout' | 'appearance' | 'font' | 'effect';
+export type SettingsTab = 'layout' | 'content' | 'appearance' | 'font' | 'effect';
 
 export interface Group {
   title: string;

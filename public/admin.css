@@ -539,7 +539,7 @@ body {
   resize: vertical;
 }
 
-/* ---- 排版设置窗口：非模态、可拖动、可拉伸 ---- */
+/* ---- 显示设置窗口：非模态、可拖动、可拉伸 ---- */
 .settings-dialog {
   position: fixed;
   left: 60px;
@@ -657,8 +657,190 @@ body {
   touch-action: none;
   flex: 0 0 auto;
 }
-.dialog-header h2 { font-size: 14px; font-weight: 600; }
+.dialog-header h2 {
+  font-size: 14px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .dialog-header .btn { cursor: pointer; }
+.dialog-window-controls {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: 0 0 auto;
+}
+.dialog-window-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid var(--card-border);
+  border-radius: 4px;
+  background: var(--btn-bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+}
+.dialog-window-btn:hover { background: var(--hover); }
+.dialog-window-btn:active { transform: translateY(1px); }
+
+.settings-dialog.dialog-fullscreen {
+  border: 0;
+  border-radius: 0;
+  max-width: none;
+  max-height: none;
+}
+.settings-dialog.dialog-snapped { border-radius: 0; }
+
+/* 拖动标题栏接近屏幕边缘时显示的分屏预览 */
+.dialog-snap-preview {
+  position: fixed;
+  z-index: 900;
+  pointer-events: none;
+  border: 2px solid var(--accent);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent);
+  transition: left 120ms ease, top 120ms ease, width 120ms ease, height 120ms ease;
+}
+
+/* 窗口管理器：打开 / 还原时的轻量动画，时长由设置写入 --wm-anim */
+.settings-dialog.wm-managed {
+  animation: wm-window-in var(--wm-anim, 160ms) ease-out;
+}
+@keyframes wm-window-in {
+  from { opacity: 0; transform: scale(0.985); }
+  to { opacity: 1; transform: scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .settings-dialog.wm-managed { animation: none; }
+}
+
+/* Dock：窗口最小化后的停靠栏 */
+.window-dock {
+  position: fixed;
+  z-index: 5000;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: calc(100vw - 24px);
+  padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+  overflow: auto;
+  background: var(--card);
+  border: 1px solid var(--card-border);
+  border-radius: 12px;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.24);
+  backdrop-filter: blur(10px);
+  /* 拖动时用 translate 跟手；松手吸附后由 position 类重新定位。 */
+  translate: var(--dock-dx, 0px) var(--dock-dy, 0px);
+  transition: translate var(--wm-anim, 160ms) ease-out;
+}
+.window-dock.is-dragging {
+  transition: none;
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.32);
+}
+.dock-bottom {
+  left: 50%;
+  bottom: 10px;
+  transform: translateX(-50%);
+  flex-direction: row;
+}
+.dock-left {
+  left: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  flex-direction: column;
+  align-items: stretch;
+  max-height: calc(100vh - 24px);
+}
+.dock-right {
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  flex-direction: column;
+  align-items: stretch;
+  max-height: calc(100vh - 24px);
+}
+.window-dock-grip {
+  flex: 0 0 auto;
+  width: 18px;
+  min-height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-dim);
+  font: inherit;
+  font-size: 14px;
+  line-height: 1;
+  cursor: grab;
+}
+.window-dock-grip:hover { background: var(--hover); }
+.window-dock-grip:active { cursor: grabbing; }
+.window-dock-grip:disabled { opacity: 0.4; cursor: default; }
+.dock-left .window-dock-grip,
+.dock-right .window-dock-grip {
+  width: 100%;
+  min-height: 16px;
+  height: 16px;
+}
+.dock-left .window-dock-item,
+.dock-right .window-dock-item { max-width: 200px; }
+.dock-left .window-dock-desktop,
+.dock-right .window-dock-desktop {
+  border-left: 0;
+  border-top: 1px solid var(--card-border);
+  border-radius: 0 0 8px 8px;
+}
+.window-dock-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 220px;
+  padding: 5px 10px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.window-dock-item:hover { background: var(--hover); }
+.window-dock-item.is-active {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.window-dock-item.is-minimized { opacity: 0.72; }
+.window-dock-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+  flex: 0 0 auto;
+}
+.window-dock-item.is-minimized .window-dock-dot { background: var(--text-dim); }
+.window-dock-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.window-dock-state {
+  color: var(--text-dim);
+  font-size: 11px;
+}
+.window-dock-desktop {
+  border-left: 1px solid var(--card-border);
+  border-radius: 0 8px 8px 0;
+  color: var(--text-dim);
+}
+body[data-theme^="macos"] .window-dock { border-radius: var(--radius-large); }
 .settings-tabs {
   grid-column: 1 / -1;
   display: flex;
@@ -835,6 +1017,14 @@ body {
   border-radius: 8px;
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
 }
+.sound-quick-inline {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 40vh;
+  overflow: auto;
+}
+.sound-quick-inline .check,
 .sound-quick-pop .check {
   display: flex;
   align-items: center;
@@ -2257,6 +2447,18 @@ body[data-theme^="adwaita"] ::-webkit-scrollbar-thumb {
 }
 .appearance-menu-item:hover { background: var(--subcard); }
 .appearance-menu-item:disabled { opacity: 0.5; cursor: not-allowed; }
+.appearance-menu-item.danger { color: var(--danger, #e06c75); }
+.topbar-popover-title {
+  padding: 2px 10px 0;
+  color: var(--text-dim);
+  font-size: 11px;
+  font-weight: 600;
+}
+.topbar-popover-user {
+  margin: 0;
+  padding: 2px 10px 4px;
+  white-space: normal;
+}
 .admin-switch-check,
 .admin-switch-range {
   display: flex;
@@ -2521,7 +2723,7 @@ body[data-theme^="android"] ::-webkit-scrollbar-thumb {
   align-items: center;
   gap: 10px;
   padding: 12px 16px;
-  border-bottom: 1px solid var(--line, rgba(255, 255, 255, 0.12));
+  border-bottom: 1px solid var(--card-border, rgba(255, 255, 255, 0.12));
 }
 .member-project { font-size: 18px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .member-topbar .project-select { flex: 1; min-width: 0; }
@@ -2548,7 +2750,7 @@ body[data-theme^="android"] ::-webkit-scrollbar-thumb {
   gap: 4px;
   margin-bottom: 12px;
   padding: 12px 14px;
-  border: 1px solid var(--line, rgba(255, 255, 255, 0.12));
+  border: 1px solid var(--card-border, rgba(255, 255, 255, 0.12));
   border-radius: 12px;
   background: var(--subcard, rgba(255, 255, 255, 0.06));
 }
@@ -2559,6 +2761,11 @@ body[data-theme^="android"] ::-webkit-scrollbar-thumb {
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--positive, #6fbf7b) 35%, transparent) inset;
 }
 .member-buzz-banner.has-winner { border-color: var(--negative, #e06c75); }
+.member-buzz-last {
+  margin: 0 0 12px;
+  padding: 6px 2px 0;
+  border-top: 1px dashed var(--card-border, rgba(255, 255, 255, 0.12));
+}
 .member-grid { display: grid; width: 100%; }
 .member-action {
   position: relative;
@@ -2589,7 +2796,7 @@ body[data-theme^="android"] ::-webkit-scrollbar-thumb {
   flex-direction: column;
   gap: 4px;
   padding: 14px 16px;
-  border: 1px solid var(--line, rgba(255, 255, 255, 0.12));
+  border: 1px solid var(--card-border, rgba(255, 255, 255, 0.12));
   border-radius: 12px;
 }
 .member-tabbar {
@@ -2601,8 +2808,10 @@ body[data-theme^="android"] ::-webkit-scrollbar-thumb {
   grid-template-columns: 1fr 1fr;
   gap: 6px;
   padding: 8px 10px calc(8px + env(safe-area-inset-bottom));
-  background: var(--panel, #161b22);
-  border-top: 1px solid var(--line, rgba(255, 255, 255, 0.12));
+  /* 跟随管理端主题：浅色主题用 --bg/--card-border，深色主题保持原观感。 */
+  background: var(--bg, #161b22);
+  border-top: 1px solid var(--card-border, rgba(255, 255, 255, 0.12));
+  box-shadow: 0 -1px 0 color-mix(in srgb, var(--card-border, rgba(255,255,255,0.12)) 55%, transparent);
 }
 .member-tab {
   min-height: 48px;
@@ -2613,12 +2822,12 @@ body[data-theme^="android"] ::-webkit-scrollbar-thumb {
   font-size: 16px;
   cursor: pointer;
 }
-.member-tab.active { background: var(--accent, #e8a33d); color: #111; font-weight: 700; }
+.member-tab.active { background: var(--accent, #e8a33d); color: var(--accent-text, #fff); font-weight: 700; }
 .member-console.is-preview {
   position: relative;
   min-height: 520px;
   height: 100%;
-  border: 1px solid var(--line, rgba(255, 255, 255, 0.12));
+  border: 1px solid var(--card-border, rgba(255, 255, 255, 0.12));
   border-radius: 12px;
   overflow: hidden;
   background: var(--bg, #12161c);
@@ -2638,7 +2847,7 @@ body[data-theme^="android"] ::-webkit-scrollbar-thumb {
   align-items: center;
   gap: 14px;
   padding: 10px 12px;
-  border: 1px solid var(--line, rgba(255, 255, 255, 0.12));
+  border: 1px solid var(--card-border, rgba(255, 255, 255, 0.12));
   border-radius: 12px;
 }
 .member-menu-toolbar label { display: flex; align-items: center; gap: 8px; }
@@ -2647,7 +2856,7 @@ body[data-theme^="android"] ::-webkit-scrollbar-thumb {
   flex-direction: column;
   gap: 10px;
   padding: 12px;
-  border: 1px solid var(--line, rgba(255, 255, 255, 0.12));
+  border: 1px solid var(--card-border, rgba(255, 255, 255, 0.12));
   border-radius: 12px;
 }
 .member-buzz-settings-head {
@@ -2691,7 +2900,7 @@ body[data-theme^="android"] ::-webkit-scrollbar-thumb {
   align-items: flex-start;
   gap: 2px;
   padding: 10px 12px;
-  border: 1px solid var(--line, rgba(255, 255, 255, 0.12));
+  border: 1px solid var(--card-border, rgba(255, 255, 255, 0.12));
   border-radius: 10px;
   background: transparent;
   color: inherit;
@@ -2736,7 +2945,7 @@ body[data-theme^="android"] ::-webkit-scrollbar-thumb {
   flex-direction: column;
   gap: 10px;
   padding: 12px;
-  border: 1px solid var(--line, rgba(255, 255, 255, 0.12));
+  border: 1px solid var(--card-border, rgba(255, 255, 255, 0.12));
   border-radius: 12px;
 }
 .member-button-editor.is-disabled { opacity: 0.7; }

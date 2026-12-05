@@ -148,7 +148,9 @@ test('显示端与管理端接入自动缩放与等比放大', () => {
 
 test('突显设置只在选择居中放大突显时显示，压暗对两种特效生效', () => {
   const schema = readFileSync(path.join(root, 'web/src/admin/settings/schema.ts'), 'utf8');
-  assert.match(schema, /title: '居中放大突显'/);
+  assert.match(schema, /title: '突显播放'/);
+  assert.match(schema, /title: '突显外观'/);
+  assert.match(schema, /title: '突显时长与预览'/);
   assert.match(schema, /visible: \(s\) => s\.scoreEffect === 'spotlight'/);
   assert.match(
     schema,
@@ -253,8 +255,9 @@ test('团队 PK / 轮播 / 死开关绑定契约', () => {
   assert.match(app, /carouselViews[\s\S]*featureLeaderboard/, '轮播按功能开关过滤');
   assert.match(schema, /id: 'pkTeams'/, '管理端 PK 队伍选择');
   assert.match(schema, /k: 'pkScale'/, '管理端 PK 缩放');
-  assert.match(features, /k: 'featureCarousel'/, '功能面板提供轮播开关');
-  assert.match(features, /k: 'carouselIntervalSec'/, '轮播间隔可调');
+  assert.match(features, /featureField\('featureCarousel'/, '功能面板提供轮播开关');
+  assert.match(schema, /k: 'carouselIntervalSec'/, '显示设置提供轮播间隔');
+  assert.match(schema, /id: 'carouselViews'/, '显示设置提供轮播视图顺序');
   assert.match(custom, /function CarouselViews/, '轮播视图顺序控件');
   assert.match(custom, /function PkTeams/, 'PK 队伍选择控件');
   assert.match(custom, /featureExportImport/, '导出/导入开关生效');

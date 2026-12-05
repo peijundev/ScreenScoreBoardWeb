@@ -200,6 +200,9 @@ test('队员端预览与真实界面共用组件与样式，显示端显式跳�
   const numberInputSrc = readFileSync(
     path.join(ROOT, 'web/src/admin/components/NumberInput.tsx'), 'utf8',
   );
+  assert.ok(consoleSrc.includes('buzzHistory'), '队员空闲时读取抢答轮次历史');
+  assert.ok(consoleSrc.includes('上一轮：'), '队员空闲时显示上一轮赢家');
+  assert.ok(consoleSrc.includes('buzzHistoryEnabled'), '抢答历史开关对队员端生效');
   assert.ok(consoleSrc.includes('fillMode') && consoleSrc.includes("=== 'adaptive'"), '单按钮支持自适应铺满');
   assert.ok(dialogSrc.includes('铺满屏幕') && dialogSrc.includes('自适应'), '管理端提供自适应铺满模式');
   assert.ok(!dialogSrc.includes('member-display-preview'), '人员菜单不再内嵌大屏预览');

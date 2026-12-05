@@ -808,6 +808,46 @@ async function main() {
     .catch((e) => assert(/触控目标/.test(e.message), '触控目标尺寸上限被拒绝'));
   await adminOp('updateSettings', { patch: { featureMobileAdmin: 'yes' } })
     .catch((e) => assert(/布尔/.test(e.message), '非法管理端移动布局开关被拒绝'));
+  assert(
+    P(s).settings.adminWindowManager === true && P(s).settings.adminWindowDock === true
+      && P(s).settings.adminWindowDockPosition === 'bottom'
+      && P(s).settings.adminWindowSnap === true
+      && P(s).settings.adminWindowSnapThreshold === 48
+      && P(s).settings.adminWindowFullscreen === true,
+    '窗口管理器、Dock、吸附与全屏默认开启',
+  );
+  await adminOp('updateSettings', { patch: { adminWindowDockPosition: 'left' } });
+  s = await viewer.waitState((st) => P(st).settings.adminWindowDockPosition === 'left');
+  assert(P(s).settings.adminWindowDockPosition === 'left', 'Dock 可停靠到左侧');
+  await adminOp('updateSettings', { patch: { adminWindowDockPosition: 'top' } })
+    .catch((e) => assert(/Dock 位置/.test(e.message), '非法 Dock 位置被拒绝'));
+  await adminOp('updateSettings', {
+    patch: { adminWindowSnap: false, adminWindowSnapThreshold: 96, adminWindowFullscreen: false },
+  });
+  s = await viewer.waitState((st) => P(st).settings.adminWindowSnap === false);
+  assert(
+    P(s).settings.adminWindowSnapThreshold === 96 && P(s).settings.adminWindowFullscreen === false,
+    '窗口吸附与全屏可关闭并调节吸附距离',
+  );
+  await adminOp('updateSettings', { patch: { adminWindowSnapThreshold: 11 } })
+    .catch((e) => assert(/吸附距离/.test(e.message), '非法吸附距离被拒绝'));
+  await adminOp('updateSettings', { patch: { adminWindowSnapThreshold: 161 } })
+    .catch((e) => assert(/吸附距离/.test(e.message), '吸附距离上限被拒绝'));
+  await adminOp('updateSettings', {
+    patch: { adminWindowManager: false, adminWindowDock: false, adminWindowAnimMs: 240 },
+  });
+  s = await viewer.waitState((st) => P(st).settings.adminWindowManager === false);
+  assert(
+    P(s).settings.adminWindowDock === false && P(s).settings.adminWindowAnimMs === 240
+      && P(s).settings.adminWindowDockPosition === 'left',
+    '窗口管理器可回退原样式并调节动画时长',
+  );
+  await adminOp('updateSettings', { patch: { adminWindowAnimMs: 601 } })
+    .catch((e) => assert(/窗口动画/.test(e.message), '非法窗口动画时长被拒绝'));
+  await adminOp('updateSettings', { patch: { adminWindowAnimMs: -1 } })
+    .catch((e) => assert(/窗口动画/.test(e.message), '窗口动画时长下限被拒绝'));
+  await adminOp('updateSettings', { patch: { adminWindowManager: 'yes' } })
+    .catch((e) => assert(/布尔/.test(e.message), '非法窗口管理器开关被拒绝'));
 
   // ---- 队员控制台 / 人员功能菜单（按账号逐个配置） ----
   const memberButton = (overrides = {}) => ({
@@ -1810,6 +1850,13 @@ async function main() {
     '重启后新功能开关恢复');
   assert(rp.settings.featureMobileAdmin === false && rp.settings.adminTouchTargetSize === 52,
     '重启后管理端移动布局与触控目标尺寸恢复');
+  assert(rp.settings.adminWindowManager === false && rp.settings.adminWindowDock === false
+    && rp.settings.adminWindowAnimMs === 240
+    && rp.settings.adminWindowDockPosition === 'left'
+    && rp.settings.adminWindowSnap === false
+    && rp.settings.adminWindowSnapThreshold === 96
+    && rp.settings.adminWindowFullscreen === false,
+  '重启后窗口管理器、Dock、吸附与全屏设置恢复');
   assert(rp.settings.featureMemberConsole === true &&
     rp.settings.memberMenus.length === 1 &&
     rp.settings.memberMenus[0].userId === verifyMember.id &&
@@ -2250,6 +2297,72 @@ async function main() {
     body: '{}',
   });
   assert(anonImport.status === 401, '匿名不可整库导入');
+
+  console.log('整库账号导出/导入:');
+  libRes = await authFetch(
+    '/api/v1/storage/export?format=json&scope=projects,themes,themeDrafts&includeAuth=1',
+  );
+  assert(libRes.ok, '整库导出可包含账号');
+  const authLibrary = await libRes.json();
+  assert(authLibrary.includeAuth === true, '导出标记 includes auth');
+  assert(
+    Array.isArray(authLibrary.auth?.users) && authLibrary.auth.users.length >= 1,
+    '导出包含账号列表',
+  );
+  const exportedAdmin = authLibrary.auth.users.find((user) => user.role === 'admin');
+  assert(
+    exportedAdmin && typeof exportedAdmin.passwordHash === 'string' && exportedAdmin.passwordHash,
+    '导出包含管理员密码哈希',
+  );
+  assert(
+    !JSON.stringify(authLibrary.auth).includes('tokenHash')
+      && !JSON.stringify(authLibrary.auth).includes('sessionHash'),
+    '账号导出不包含令牌与会话',
+  );
+  assert(
+    Array.isArray(authLibrary.warnings) && authLibrary.warnings.length > 0,
+    '账号导出带警告',
+  );
+
+  const sqliteAuthExport = await authFetch(
+    '/api/v1/storage/export?format=sqlite&includeAuth=1',
+  );
+  assert(sqliteAuthExport.status === 422, '账号数据只能以 JSON 导出');
+
+  const authImportNoFlag = await authFetch(
+    '/api/v1/storage/import?format=json&scope=projects,themes,themeDrafts',
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(authLibrary),
+    },
+  );
+  assert(authImportNoFlag.status === 422, '导入账号必须显式确认');
+
+  const authImportRes = await authFetch(
+    '/api/v1/storage/import?format=json&scope=projects,themes,themeDrafts&includeAuth=1',
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(authLibrary),
+    },
+  );
+  const authImportPayload = await authImportRes.json();
+  assert(
+    authImportRes.ok && authImportPayload.data.counts.users >= 1,
+    '整库账号导入成功',
+  );
+  assert(
+    Array.isArray(authImportPayload.data.warnings)
+      && authImportPayload.data.warnings.some((text) => /重新登录/.test(text)),
+    '账号导入提示需要重新登录',
+  );
+  const oldSession = await fetch(BASE + '/api/v1/auth/me', {
+    headers: { Cookie: adminSession.cookie },
+  });
+  assert([401, 403].includes(oldSession.status), '导入账号后旧会话立即失效');
+  adminSession = await login();
+  assert(Boolean(adminSession.cookie), '导入的账号密码可重新登录');
 
   await stopServer(server);
   rmSync(libraryDir, { recursive: true, force: true });

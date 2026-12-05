@@ -197,29 +197,35 @@ export type LibraryImportFormat = 'auto' | 'json' | 'sqlite' | 'txt';
 export interface LibraryImportResult {
   scope: LibrarySection[];
   detectedFormat: string;
+  includeAuth?: boolean;
   counts: {
     projects: number | null;
     themes: number | null;
     themeDrafts: number | null;
+    users: number | null;
   };
+  warnings?: string[];
 }
 
 export function storageLibraryExportUrl(
   format: LibraryExportFormat,
   scope: LibrarySection[],
+  includeAuth = false,
 ): string {
   const params = new URLSearchParams({ format, scope: scope.join(',') });
+  if (includeAuth) params.set('includeAuth', '1');
   return '/api/v1/storage/export?' + params.toString();
 }
 
 export async function importStorageLibrary(
   file: File,
-  options: { format: LibraryImportFormat; scope: LibrarySection[] },
+  options: { format: LibraryImportFormat; scope: LibrarySection[]; includeAuth?: boolean },
 ): Promise<LibraryImportResult> {
   const params = new URLSearchParams({
     format: options.format,
     scope: options.scope.join(','),
   });
+  if (options.includeAuth) params.set('includeAuth', '1');
   const res = await authFetch('/api/v1/storage/import?' + params.toString(), {
     method: 'POST',
     headers: { 'Content-Type': 'application/octet-stream' },

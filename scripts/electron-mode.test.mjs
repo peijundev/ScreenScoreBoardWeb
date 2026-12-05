@@ -210,6 +210,13 @@ test('Electron 本机模式接线：登录开关绑定局域网监听', () => {
     /startLocalMode\(\{ auth: config && config\.auth === true \}\)/,
     '主进程必须把 auth 传给本机模式',
   );
+  assert.match(
+    main,
+    /ipcMain\.handle\('ssb:launcher:set-local-auth'/,
+    '主进程必须提供登录开关即时保存 IPC',
+  );
+  assert.match(launcher, /setLocalAuth\(enabled\)/, '启动器勾选变化时立即保存');
+  assert.match(preload, /set-local-auth/, 'preload 转发登录开关即时保存');
   assert.match(main, /disable-background-timer-throttling/, '关闭后台定时器节流');
   assert.match(main, /disable-renderer-backgrounding/, '关闭后台渲染节流');
   assert.match(main, /disable-backgrounding-occluded-windows/, '窗口被遮挡时仍保持渲染');
@@ -253,4 +260,6 @@ test('启动器 preload 把登录开关转发给主进程', async () => {
   assert.deepEqual(calls[0], ['ssb:launcher:local', { auth: true }]);
   await exposed.ssbLauncher.local({ auth: false });
   assert.deepEqual(calls[1], ['ssb:launcher:local', { auth: false }]);
+  await exposed.ssbLauncher.setLocalAuth(true);
+  assert.deepEqual(calls[2], ['ssb:launcher:set-local-auth', true]);
 });

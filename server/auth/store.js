@@ -831,6 +831,74 @@ function init(options = {}) {
   return { enabled: true, setupRequired: users.size === 0 };
 }
 
+const MAX_BACKUP_USERS = 5000;
+
+/** 导出账号备份：包含密码哈希，仅供整库备份，调用方必须显式确认并给出警告。 */
+function exportUsersForBackup() {
+  return [...users.values()].map((user) => ({
+    id: user.id,
+    username: user.username,
+    displayName: user.displayName,
+    role: user.role,
+    memberProjectId: user.memberProjectId || null,
+    memberPersonId: user.memberPersonId || null,
+    passwordHash: user.passwordHash,
+    disabled: Boolean(user.disabled),
+    createdAt: user.createdAt,
+    updatedAt: user.updatedAt,
+    lastLoginAt: user.lastLoginAt || null,
+  }));
+}
+
+/** 校验备份账号但不修改内存；返回规范化后的用户数组。 */
+function validateUsersBackup(rawUsers) {
+  if (!Array.isArray(rawUsers) || rawUsers.length === 0) {
+    throw new Error('账号备份为空');
+  }
+  if (rawUsers.length > MAX_BACKUP_USERS) {
+    throw new Error('账号数量超出上限（' + MAX_BACKUP_USERS + '）');
+  }
+  const seenIds = new Set();
+  const seenNames = new Set();
+  const normalized = [];
+  for (const raw of rawUsers) {
+    const user = validateUserRecord(raw);
+    if (!user) throw new Error('账号备份中存在非法记录');
+    if (seenIds.has(user.id) || seenNames.has(user.usernameKey)) {
+      throw new Error('账号备份中存在重复用户');
+    }
+    seenIds.add(user.id);
+    seenNames.add(user.usernameKey);
+    normalized.push(user);
+  }
+  if (!normalized.some((user) => user.role === 'admin' && !user.disabled)) {
+    throw new Error('账号备份中至少需要一个启用中的管理员');
+  }
+  return normalized;
+}
+
+/** 用备份账号替换全部账号，并吊销全部会话与令牌；导入后必须重新登录。 */
+function replaceUsersFromBackup(normalized) {
+  if (!enabled) throw new Error('当前未启用登录，无法导入账号');
+  const revokedSessions = sessions.size;
+  const revokedTokens = tokens.size;
+  users = new Map(normalized.map((user) => [user.id, user]));
+  usersByName = new Map(normalized.map((user) => [user.usernameKey, user]));
+  tokens = new Map();
+  tokensByHash = new Map();
+  sessions = new Map();
+  sessionsByHash = new Map();
+  saveAuthFile();
+  saveSessionsFile();
+  notifyRevoke({ all: true, reason: 'auth-import' });
+  log.warn('已从整库备份替换账号，全部会话与令牌失效', {
+    users: users.size,
+    revokedSessions,
+    revokedTokens,
+  });
+  return { users: users.size, revokedSessions, revokedTokens };
+}
+
 function flush() {
   if (!enabled || !loaded) return;
   try {
@@ -885,6 +953,9 @@ module.exports = {
   revokeToken,
   revokeUserTokens,
   setRevocationListener,
+  exportUsersForBackup,
+  validateUsersBackup,
+  replaceUsersFromBackup,
   expireNow,
   hashPassword,
   hashPasswordSync,

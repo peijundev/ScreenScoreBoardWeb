@@ -37,6 +37,7 @@ interface Props {
   onSelectProject: (id: string) => void;
   onOpenSettings: () => void;
   onOpenFeatures: () => void;
+  onOpenData: () => void;
   onOpenAssets: () => void;
   onOpenTheme: () => void;
   onOpenStudio: () => void;
@@ -59,6 +60,7 @@ export default function MobileNav({
   onSelectProject,
   onOpenSettings,
   onOpenFeatures,
+  onOpenData,
   onOpenAssets,
   onOpenTheme,
   onOpenStudio,
@@ -147,7 +149,7 @@ export default function MobileNav({
           <section className="mobile-card">
             <h2>外观设置</h2>
             <button className="btn mobile-wide" type="button" onClick={onOpenSettings}>
-              排版设置
+              显示设置
             </button>
             <button className="btn mobile-wide" type="button" onClick={onOpenTheme}>
               主题编辑器
@@ -172,23 +174,22 @@ export default function MobileNav({
                 <button className="btn mobile-wide danger" type="button" disabled={!project} onClick={() => void deleteProject()}>
                   删除当前项目
                 </button>
-                <h2>控制台</h2>
-                <button className="btn mobile-wide" type="button" onClick={onOpenFeatures}>
-                  功能开关与数据
-                </button>
-                <button className="btn mobile-wide" type="button" onClick={onOpenAssets} disabled={!project}>
-                  资源库
-                </button>
+                <h2>课堂</h2>
                 <button className="btn mobile-wide" type="button" onClick={onOpenMemberMenu} disabled={!project}>
                   人员菜单
                 </button>
-                <button className="btn mobile-wide" type="button" onClick={onOpenStorage}>
-                  存储后端
+                <button className="btn mobile-wide" type="button" onClick={onOpenFeatures}>
+                  功能开关
                 </button>
               </>
             )}
-            <h2>显示</h2>
+            <h2>显示与资源</h2>
             <AdminThemePicker wide />
+            {isAdmin && (
+              <button className="btn mobile-wide" type="button" onClick={onOpenAssets} disabled={!project}>
+                资源库
+              </button>
+            )}
             <a
               className="btn mobile-wide open-display"
               href={project ? '/display-v2?project=' + encodeURIComponent(project.id) : '/display-v2'}
@@ -197,6 +198,17 @@ export default function MobileNav({
             >
               打开显示端
             </a>
+            {isAdmin && (
+              <>
+                <h2>系统</h2>
+                <button className="btn mobile-wide" type="button" onClick={onOpenStorage}>
+                  存储后端
+                </button>
+                <button className="btn mobile-wide" type="button" onClick={onOpenData}>
+                  数据与维护
+                </button>
+              </>
+            )}
             {authEnabled && user && (
               <>
                 <h2>账号</h2>

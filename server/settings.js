@@ -241,6 +241,13 @@ const DEFAULT_SETTINGS = {
   welcomeBgColor: '',         // 欢迎幕布纯色画板底色（图空时用）
   featureMobileAdmin: true,   // 管理端移动布局（关闭后手机也走桌面布局，作为回滚保险）
   adminTouchTargetSize: 44,   // 管理端最小触控目标边长 px（40–64）
+  adminWindowManager: true,   // 管理端窗口管理器：最小化/最大化/Dock（关闭回退原窗口样式）
+  adminWindowDock: true,      // 显示窗口 Dock
+  adminWindowDockPosition: 'bottom', // Dock 位置：bottom / left / right
+  adminWindowSnap: true,      // 拖动标题栏到屏幕边缘时吸附 / 分屏
+  adminWindowSnapThreshold: 48, // 吸附触发距离 px（12–160）
+  adminWindowFullscreen: true, // 标题栏显示全屏按钮
+  adminWindowAnimMs: 160,     // 窗口最小化/还原动画时长 ms（0=关闭，0–600）
 
   // ---- 队员控制台 / 人员功能菜单 ----
   featureMemberConsole: true, // 队员登录后使用「操作 / 更多」两栏控制台
@@ -843,6 +850,19 @@ const SETTINGS_VALIDATORS = {
   welcomeBgColor: (v) => hexOrEmpty(v, '欢迎幕布底色须为 #rrggbb 或留空'),
   featureMobileAdmin: (v) => boolStrict(v, '管理端移动布局开关'),
   adminTouchTargetSize: (v) => intRange(v, 40, 64, '触控目标尺寸须为 40–64'),
+  adminWindowManager: (v) => boolStrict(v, '窗口管理器开关'),
+  adminWindowDock: (v) => boolStrict(v, '窗口 Dock 开关'),
+  adminWindowDockPosition: (v) => {
+    const value = String(v);
+    if (!['bottom', 'left', 'right'].includes(value)) {
+      throw new OpError('Dock 位置须为 bottom / left / right');
+    }
+    return value;
+  },
+  adminWindowSnap: (v) => boolStrict(v, '窗口吸附开关'),
+  adminWindowSnapThreshold: (v) => intRange(v, 12, 160, '窗口吸附距离须为 12–160 px'),
+  adminWindowFullscreen: (v) => boolStrict(v, '窗口全屏开关'),
+  adminWindowAnimMs: (v) => intRange(v, 0, 600, '窗口动画时长须为 0–600 ms'),
 
   // ---- 队员控制台 / 人员功能菜单 ----
   featureMemberConsole: (v) => boolStrict(v, '队员控制台开关'),

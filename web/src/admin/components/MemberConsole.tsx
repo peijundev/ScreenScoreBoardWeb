@@ -1,5 +1,5 @@
 import { useEffect, useState, type JSX } from 'react';
-import type { Project, BuzzRuntime, BuzzWinner } from '../../shared/types';
+import type { Project, BuzzHistoryEntry, BuzzRuntime, BuzzWinner } from '../../shared/types';
 import type { AuthUser } from '../../shared/auth';
 import { useAuthStore } from '../../shared/auth';
 import { projectOp, useAppStore } from '../../shared/store';
@@ -88,6 +88,7 @@ export interface MemberConsoleViewProps {
   notice?: string;
   onLogout?: () => void;
   buzz?: BuzzRuntime | null;
+  lastRound?: BuzzHistoryEntry | null;
   buzzButtonMode?: 'all' | 'marked';
   buzzBusy?: boolean;
   memberButtonsPaused?: boolean;
@@ -112,6 +113,7 @@ export function MemberConsoleView({
   notice,
   onLogout,
   buzz = null,
+  lastRound = null,
   buzzButtonMode = 'all',
   buzzBusy = false,
   memberButtonsPaused = false,
@@ -177,6 +179,11 @@ export function MemberConsoleView({
                 <strong>{banner.title}</strong>
                 <span className="hint">{banner.hint}</span>
               </div>
+            )}
+            {!buzz && lastRound && (
+              <p className="member-buzz-last hint">
+                上一轮：{lastRound.winner?.personName || lastRound.winner?.username || '无人抢答'}
+              </p>
             )}
             <h2 className="member-title">操作</h2>
             {!menu || !menuEnabled || buttons.length === 0 ? (
@@ -328,6 +335,10 @@ export default function MemberConsole({
     ? project.people[user.memberPersonId] ?? null
     : null;
   const buzz = project ? runtime?.buzz?.[project.id] ?? null : null;
+  const history = project ? runtime?.buzzHistory?.[project.id] ?? [] : [];
+  const lastRound = project?.settings.buzzHistoryEnabled === false || history.length === 0
+    ? null
+    : history[history.length - 1];
   const serverOffsetMs = runtime?.serverNow ? runtime.serverNow - Date.now() : 0;
   const notice = !user?.memberProjectId
     ? '账号尚未绑定项目与人员，请联系管理员'
@@ -414,6 +425,7 @@ export default function MemberConsole({
         void logout().catch((err: Error) => toast(err.message));
       }}
       buzz={buzz}
+      lastRound={lastRound}
       buzzButtonMode={project?.settings.buzzButtonMode === 'marked' ? 'marked' : 'all'}
       buzzBusy={buzzBusy}
       memberButtonsPaused={project?.settings.memberButtonsPaused === true}

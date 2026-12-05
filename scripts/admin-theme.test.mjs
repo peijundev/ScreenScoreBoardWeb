@@ -316,3 +316,80 @@ test('React Buddy 组件预览已接入管理端与显示端入口', () => {
   const previews = readFileSync(path.join(root, 'web/src/dev/previews.tsx'), 'utf8');
   assert.match(previews, /<Previews palette=\{<PaletteTree \/>\}/, 'previews 挂载 palette');
 });
+
+test('管理端菜单按项目/外观/课堂/系统分组，设置与功能面板分页', () => {
+  const toolbar = readFileSync(path.join(root, 'web/src/admin/components/Toolbar.tsx'), 'utf8');
+  assert.match(toolbar, /label="项目"/, '项目操作收进「项目」菜单');
+  assert.match(toolbar, /label="外观设置"/, '保留外观设置入口');
+  assert.match(toolbar, /label="课堂"/, '队员菜单与功能开关收进「课堂」');
+  assert.match(toolbar, /label="系统"/, '存储与运行模式收进「系统」');
+  assert.ok(!/btn small"[^>]*>\s*新建项目/.test(toolbar), '顶栏不再平铺新建项目按钮');
+  assert.ok(!/btn small"[^>]*>\s*存储后端/.test(toolbar), '顶栏不再平铺存储后端按钮');
+
+  const settingsDialog = readFileSync(
+    path.join(root, 'web/src/admin/components/SettingsDialog.tsx'), 'utf8',
+  );
+  assert.match(settingsDialog, /\['layout', '布局'\]/, '显示设置分页改为布局');
+  assert.match(settingsDialog, /\['content', '内容'\]/, '显示设置新增内容分页');
+  assert.match(settingsDialog, /\['appearance', '卡片'\]/, '显示设置分页改为卡片');
+  assert.match(settingsDialog, /\['font', '文字'\]/, '显示设置分页改为文字');
+  assert.match(settingsDialog, /\['effect', '动效'\]/, '显示设置分页改为动效');
+  assert.match(settingsDialog, /title="显示设置"/, '排版设置更名为显示设置');
+
+  const settings = readFileSync(path.join(root, 'web/src/admin/settings/schema.ts'), 'utf8');
+  assert.match(settings, /title: '卡片样式'/, '卡片样式独立分组');
+  assert.match(settings, /title: '卡片布局与头像'/, '卡片布局独立分组');
+  assert.match(settings, /title: '卡片尺寸与阴影'/, '卡片尺寸独立分组');
+  assert.match(settings, /title: '卡片标签与颜色'/, '卡片标签独立分组');
+  assert.match(settings, /title: '突显播放'/, '突显参数按播放/外观/时长拆分');
+  assert.match(settings, /title: '突显外观'/);
+  assert.match(settings, /title: '突显时长与预览'/);
+
+  const features = readFileSync(path.join(root, 'web/src/admin/settings/featuresSchema.ts'), 'utf8');
+  assert.match(features, /export const FEATURE_TABS/, '功能面板导出分页');
+  assert.match(features, /\['score', '记分'\]/, '功能面板含记分页');
+  assert.match(features, /\['display', '显示'\]/, '功能面板含显示页');
+  assert.match(features, /\['data', '数据'\]/, '功能面板含数据页');
+  assert.ok(!features.includes("k: 'countdownTheme'"), '功能面板不再混入倒计时长表单');
+  assert.ok(!features.includes("id: 'dataTools'"), '数据工具已拆到独立对话框');
+  const featuresDialog = readFileSync(
+    path.join(root, 'web/src/admin/components/FeaturesDialog.tsx'), 'utf8',
+  );
+  assert.match(featuresDialog, /FEATURE_TABS/, '功能对话框渲染分页');
+
+  const dataDialog = readFileSync(
+    path.join(root, 'web/src/admin/components/DataDialog.tsx'), 'utf8',
+  );
+  assert.match(dataDialog, /title="数据与维护"/, '数据工具独立为数据与维护对话框');
+  assert.match(dataDialog, /id: 'dataTools'/, '数据对话框渲染数据工具');
+  assert.match(dataDialog, /id: 'logTools'/, '数据对话框渲染日志');
+  assert.match(toolbar, /数据与维护/, '顶栏系统菜单提供数据与维护入口');
+
+  assert.match(settings, /k: 'adminWindowManager'/, '显示设置提供窗口管理器开关');
+  assert.match(settings, /k: 'adminWindowDock'/, '显示设置可关闭 Dock');
+  assert.match(settings, /k: 'adminWindowAnimMs'/, '窗口动画时长可调');
+  assert.match(settings, /k: 'adminWindowDockPosition'/, 'Dock 位置可配置');
+  assert.match(settings, /k: 'adminWindowSnap'/, '窗口吸附可开关');
+  assert.match(settings, /k: 'adminWindowSnapThreshold'/, '吸附距离可调');
+  assert.match(settings, /k: 'adminWindowFullscreen'/, '全屏按钮可开关');
+  const shell = readFileSync(
+    path.join(root, 'web/src/admin/components/DialogShell.tsx'), 'utf8',
+  );
+  assert.match(shell, /registerWindow/, '窗口注册到窗口管理器');
+  assert.match(shell, /最小化到 Dock/, '窗口提供最小化按钮');
+  assert.match(shell, /最大化/, '窗口提供最大化按钮');
+  assert.match(shell, /dialog-snap-preview/, '拖到边缘显示分屏预览');
+  assert.match(shell, /toggleFullscreen/, '窗口提供全屏切换');
+  assert.match(shell, /dialog-fullscreen/, '全屏窗口有独立状态');
+  const dock = readFileSync(
+    path.join(root, 'web/src/admin/components/WindowDock.tsx'), 'utf8',
+  );
+  assert.match(dock, /window-dock/, 'Dock 组件渲染窗口列表');
+  assert.match(dock, /显示桌面/, 'Dock 提供显示桌面');
+  assert.match(dock, /window-dock-grip/, 'Dock 提供拖动手柄');
+  assert.match(dock, /nearestDockPosition/, 'Dock 拖动后吸附最近边缘');
+  assert.match(dock, /'window-dock dock-' \+ config\.position/, 'Dock 支持左 / 右 / 底部停靠');
+  const app = readFileSync(path.join(root, 'web/src/admin/App.tsx'), 'utf8');
+  assert.match(app, /WindowManagerProvider/, '管理端提供窗口管理器配置');
+  assert.match(app, /<WindowDock \/>/, '管理端挂载 Dock');
+});

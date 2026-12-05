@@ -419,6 +419,19 @@ function registerLauncherHandlers() {
     localAuth,
   }));
 
+  // 勾选变化时立即持久化，避免用户勾选后直接退出启动器丢失选择。
+  ipcMain.handle('ssb:launcher:set-local-auth', (_event, enabled) => {
+    localAuth = enabled === true;
+    try {
+      modeUtils.saveConfig(app.getPath('userData'), {
+        mode, remoteUrl, username: remoteUsername, displayUrl: remoteDisplayUrl, localAuth,
+      });
+      return { ok: true, localAuth };
+    } catch (error) {
+      return { ok: false, error: error && error.message ? error.message : '保存失败' };
+    }
+  });
+
   ipcMain.handle('ssb:launcher:local', async (_event, config) => {
     if (launching) return { ok: false, error: '正在启动，请稍候' };
     launching = true;

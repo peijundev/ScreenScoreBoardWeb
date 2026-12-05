@@ -204,14 +204,137 @@ test('零项目欢迎页与默认 macOS 浅色', { skip: skipReason }, async (t)
     return {
       opened: Boolean(document.querySelector('.topbar-popover')),
       inlineTheme: Boolean(document.querySelector('.topbar-popover .admin-theme-picker.inline select')),
+      inlineSound: Boolean(document.querySelector('.topbar-popover .sound-quick-inline')),
       menuItems: document.querySelectorAll('.topbar-popover .appearance-menu-item').length,
       standaloneTheme: Boolean(document.querySelector('.topbar > .admin-theme-picker')),
+      topbarMenus: [...document.querySelectorAll('.topbar .topbar-popover-trigger')]
+        .map((btn) => btn.textContent.trim()),
       port: document.querySelector('.app-port')?.textContent?.trim() || '',
     };
   })()`);
   assert.equal(appearance.opened, true, '外观设置面板可打开');
   assert.equal(appearance.inlineTheme, true, '管理端主题已并入外观设置');
+  assert.equal(appearance.inlineSound, true, '音效快捷设置并入外观设置');
   assert.equal(appearance.standaloneTheme, false, '顶栏不再有独立主题选择器');
-  assert.equal(appearance.menuItems, 3, '外观设置保留排版/主题编辑器/主题工作室');
+  assert.equal(appearance.menuItems, 4, '外观设置保留排版/主题编辑器/主题工作室/资源库');
+  assert.deepEqual(
+    appearance.topbarMenus.slice(0, 4),
+    ['项目', '外观设置', '课堂', '系统'],
+    '顶栏按项目/外观/课堂/系统分组',
+  );
   assert.equal(appearance.port, '端口 ' + PORT, '顶栏显示后端实际端口');
+
+  const dataDialog = await evalJs(`(async () => {
+    const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+    [...document.querySelectorAll('.topbar button')]
+      .find((btn) => btn.textContent.trim() === '系统')?.click();
+    await sleep(120);
+    [...document.querySelectorAll('.topbar-popover button')]
+      .find((btn) => btn.textContent.trim() === '数据与维护')?.click();
+    await sleep(400);
+    const dlg = [...document.querySelectorAll('.settings-dialog')]
+      .find((el) => el.textContent.includes('数据与维护'));
+    return {
+      opened: Boolean(dlg),
+      hasTools: Boolean(dlg && dlg.textContent.includes('导出项目')),
+    };
+  })()`);
+  assert.equal(dataDialog.opened, true, '系统菜单可打开数据与维护');
+  assert.equal(dataDialog.hasTools, true, '数据与维护包含数据工具');
+
+  const windowManager = await evalJs(`(async () => {
+    const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+    const findDialog = () => [...document.querySelectorAll('.settings-dialog')]
+      .find((el) => el.textContent.includes('数据与维护'));
+    findDialog()?.querySelector('[title="最小化到 Dock"]')?.click();
+    await sleep(200);
+    const dock = document.querySelector('.window-dock');
+    const dockItem = [...document.querySelectorAll('.window-dock-item')]
+      .find((el) => el.textContent.includes('数据与维护'));
+    const minimized = !findDialog();
+    dockItem?.click();
+    await sleep(300);
+    const restored = Boolean(findDialog());
+    // 拖动 Dock 到左侧：松手后吸附并写回项目设置
+    const grip = document.querySelector('.window-dock-grip');
+    const gripRect = grip?.getBoundingClientRect();
+    if (grip && gripRect) {
+      grip.dispatchEvent(new PointerEvent('pointerdown', {
+        bubbles: true, pointerId: 1, clientX: gripRect.left + 4, clientY: gripRect.top + 4,
+      }));
+      await sleep(60);
+      window.dispatchEvent(new PointerEvent('pointermove', {
+        bubbles: true, pointerId: 1, clientX: 16, clientY: innerHeight / 2,
+      }));
+      window.dispatchEvent(new PointerEvent('pointerup', {
+        bubbles: true, pointerId: 1, clientX: 16, clientY: innerHeight / 2,
+      }));
+    }
+    await sleep(900);
+    const dockLeft = Boolean(document.querySelector('.window-dock.dock-left'));
+    findDialog()?.querySelector('[title="最大化"]')?.click();
+    await sleep(250);
+    const dlg = findDialog();
+    const maximized = Boolean(dlg?.classList.contains('dialog-maximized'));
+    const maxLeft = Math.round(dlg?.getBoundingClientRect().left || 0);
+
+    // 还原后把标题栏拖到右边缘：应吸附为右半屏
+    findDialog()?.querySelector('[title="还原窗口"]')?.click();
+    await sleep(250);
+    const header = findDialog()?.querySelector('.dialog-header');
+    const headerRect = header?.getBoundingClientRect();
+    if (header && headerRect) {
+      header.dispatchEvent(new PointerEvent('pointerdown', {
+        bubbles: true, pointerId: 2, clientX: headerRect.left + 60, clientY: headerRect.top + 10,
+      }));
+      await sleep(60);
+      window.dispatchEvent(new PointerEvent('pointermove', {
+        bubbles: true, pointerId: 2, clientX: innerWidth - 8, clientY: 300,
+      }));
+      window.dispatchEvent(new PointerEvent('pointerup', {
+        bubbles: true, pointerId: 2, clientX: innerWidth - 8, clientY: 300,
+      }));
+    }
+    await sleep(300);
+    const snappedDialog = findDialog();
+    const snapped = Boolean(snappedDialog?.classList.contains('dialog-snapped'));
+    const snappedWidth = Math.round(snappedDialog?.getBoundingClientRect().width || 0);
+
+    // 全屏：Dock 隐藏，Esc 退出
+    findDialog()?.querySelector('[title="全屏"]')?.click();
+    await sleep(250);
+    const fullscreen = Boolean(findDialog()?.classList.contains('dialog-fullscreen'));
+    const fullscreenDockHidden = !document.querySelector('.window-dock');
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await sleep(250);
+    const fullscreenExited = !findDialog()?.classList.contains('dialog-fullscreen');
+
+    return {
+      hasDock: Boolean(dock),
+      minimized,
+      restored,
+      dockLeft,
+      maximized,
+      maxLeft,
+      snapped,
+      snappedWidth,
+      fullscreen,
+      fullscreenDockHidden,
+      fullscreenExited,
+      desktopButton: Boolean([...document.querySelectorAll('.window-dock-item')]
+        .find((el) => el.textContent.includes('显示桌面'))),
+    };
+  })()`);
+  assert.equal(windowManager.hasDock, true, '窗口管理器提供 Dock');
+  assert.equal(windowManager.minimized, true, '窗口可最小化到 Dock');
+  assert.equal(windowManager.restored, true, 'Dock 可还原窗口');
+  assert.equal(windowManager.dockLeft, true, 'Dock 可拖动并吸附到左侧');
+  assert.equal(windowManager.maximized, true, '窗口可最大化');
+  assert.ok(windowManager.maxLeft > 200, '左侧 Dock 时最大化窗口为其预留空间');
+  assert.equal(windowManager.snapped, true, '标题栏拖到右边缘吸附为分屏');
+  assert.ok(windowManager.snappedWidth < 700, '分屏窗口只占半屏');
+  assert.equal(windowManager.fullscreen, true, '窗口可进入全屏');
+  assert.equal(windowManager.fullscreenDockHidden, true, '全屏时隐藏 Dock');
+  assert.equal(windowManager.fullscreenExited, true, 'Esc 可退出全屏');
+  assert.equal(windowManager.desktopButton, true, 'Dock 提供显示桌面');
 });

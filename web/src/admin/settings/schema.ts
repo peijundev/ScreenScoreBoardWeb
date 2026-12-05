@@ -21,7 +21,7 @@ export const DISPLAY_STYLES: Array<[string, string]> = [
   ['custom', '自由配置'],
 ];
 
-/** 排版设置（与旧版 #settings-dialog 对齐） */
+/** 显示设置（原排版设置，与旧版 #settings-dialog 对齐） */
 export const SETTINGS_GROUPS: Group[] = [
   {
     title: '内容',
@@ -113,6 +113,164 @@ export const SETTINGS_GROUPS: Group[] = [
     ],
   },
   {
+    title: '时钟',
+    tab: 'content',
+    fields: [
+      {
+        t: 'select',
+        k: 'clockPosition',
+        label: '时钟位置',
+        opts: [['top-left', '左上'], ['top-right', '右上'], ['bottom-left', '左下'], ['bottom-right', '右下']],
+      },
+      { t: 'select', k: 'clockFormat', label: '时钟格式', opts: [['24', '24 小时'], ['12', '12 小时']] },
+      { t: 'check', k: 'clockShowSeconds', label: '显示秒' },
+      { t: 'check', k: 'clockShowDate', label: '显示日期' },
+      { t: 'font', k: 'clockFont', ck: 'clockFontCustom', label: '时钟字体', customLabel: '时钟字体名称' },
+      { t: 'range', k: 'clockFontSize', label: '时钟字号', min: 0, max: 200, step: 2, fmt: 'auto', unit: ' px' },
+    ],
+  },
+  {
+    title: '倒计时',
+    tab: 'content',
+    fields: [
+      { t: 'num', k: 'countdownDurationSec', label: '倒计时时长（秒）', min: 1, max: 3600 },
+      {
+        t: 'select',
+        k: 'countdownDisplayMode',
+        label: '倒计时显示模式',
+        opts: [['corner', '角落小窗'], ['center', '居中大窗口'], ['fullscreen', '全屏模式']],
+      },
+      {
+        t: 'select',
+        k: 'countdownTheme',
+        label: '倒计时主题',
+        opts: [['classic', '经典'], ['ink', '水墨（静态画面）（废案）'], ['video', '水墨影片（原片）（废案）']],
+      },
+      {
+        t: 'select',
+        k: 'countdownShape',
+        label: '窗口形状',
+        opts: [['circle', '圆形'], ['square', '方形'], ['rounded', '圆角方形'], ['rounded-rect', '圆角矩形'], ['rect', '矩形']],
+      },
+      {
+        t: 'select',
+        k: 'countdownPosition',
+        label: '窗口位置',
+        opts: [
+          ['center', '居中'], ['top-left', '左上'], ['top', '上'], ['top-right', '右上'],
+          ['left', '左'], ['right', '右'], ['bottom-left', '左下'], ['bottom', '下'], ['bottom-right', '右下'],
+        ],
+      },
+      { t: 'range', k: 'countdownSize', label: '窗口宽度', min: 200, max: 900, step: 10, fmt: 'num', unit: ' px' },
+      { t: 'range', k: 'countdownHeight', label: '窗口高度', min: 0, max: 900, step: 10, fmt: 'auto', unit: ' px' },
+      { t: 'range', k: 'countdownRadius', label: '窗口圆角', min: 0, max: 120, step: 2, fmt: 'num', unit: ' px' },
+      { t: 'range', k: 'countdownFontSize', label: '倒计时字号', min: 0, max: 300, step: 2, fmt: 'auto', unit: ' px' },
+      { t: 'font', k: 'countdownFont', ck: 'countdownFontCustom', label: '倒计时字体', customLabel: '倒计时字体名称' },
+      { t: 'range', k: 'countdownOpacity', label: '窗口不透明度', min: 0.2, max: 1, step: 0.05, fmt: 'pct', unit: '%' },
+      { t: 'check', k: 'countdownShowProgress', label: '显示进度环' },
+      { t: 'check', k: 'countdownShowBackdrop', label: '显示背景遮罩' },
+      {
+        t: 'select',
+        k: 'countdownBgMode',
+        label: '窗口背景',
+        opts: [['theme', '跟随主题'], ['custom', '自定义颜色'], ['translucent', '半透明'], ['acrylic', '亚克力（半透明 + 虚化）']],
+      },
+      { t: 'color', k: 'countdownBg', label: '窗口底色', disabled: (s) => s.countdownBgMode === 'theme' },
+      {
+        t: 'range',
+        k: 'countdownBlur',
+        label: '亚克力模糊',
+        min: 0,
+        max: 40,
+        step: 1,
+        fmt: 'num',
+        unit: ' px',
+        disabled: (s) => s.countdownBgMode !== 'acrylic',
+      },
+      { t: 'colorToggle', k: 'countdownTextColor', label: '自定义文字颜色' },
+      { t: 'custom', id: 'countdownActions' },
+    ],
+  },
+  {
+    title: '排行榜',
+    tab: 'content',
+    fields: [
+      {
+        t: 'select',
+        k: 'leaderboardScope',
+        label: '排行榜范围',
+        opts: [['auto', '自动（团队 + 独立人员）'], ['people', '仅人员'], ['teams', '仅团队']],
+      },
+      { t: 'num', k: 'leaderboardLimit', label: '显示条数（0=全部）', min: 0, max: 200 },
+      { t: 'range', k: 'leaderboardScale', label: '排行榜缩放', min: 0.8, max: 1.6, step: 0.05, fmt: 'x', unit: ' 倍' },
+      { t: 'font', k: 'leaderboardFont', ck: 'leaderboardFontCustom', label: '排行榜字体', customLabel: '排行榜字体名称' },
+      {
+        t: 'select',
+        k: 'rankTieMode',
+        label: '并列名次模式',
+        opts: [['competition', '竞赛式（1,1,3）'], ['dense', '密集式（1,1,2）'], ['none', '顺序编号（1,2,3）']],
+      },
+      { t: 'custom', id: 'toggleLeaderboard' },
+    ],
+  },
+  {
+    title: '跑马灯',
+    tab: 'content',
+    fields: [
+      { t: 'text', k: 'marqueeText', label: '跑马灯文字', max: 200, placeholder: '欢迎来到比赛现场' },
+      { t: 'select', k: 'marqueePosition', label: '跑马灯位置', opts: [['top', '顶部'], ['bottom', '底部']] },
+      {
+        t: 'select',
+        k: 'marqueeEffect',
+        label: '跑马灯特效',
+        opts: [['scroll', '滚动'], ['blink', '闪烁'], ['none', '静止']],
+      },
+      { t: 'range', k: 'marqueeFontSize', label: '跑马灯字号', min: 0, max: 120, step: 2, fmt: 'auto', unit: ' px' },
+      { t: 'font', k: 'marqueeFont', ck: 'marqueeFontCustom', label: '跑马灯字体', customLabel: '跑马灯字体名称' },
+      { t: 'range', k: 'marqueeSpeed', label: '滚动速度', min: 0.5, max: 3, step: 0.1, fmt: 'x', unit: ' 倍' },
+      { t: 'colorToggle', k: 'marqueeColor', label: '跑马灯自定义文字颜色' },
+      { t: 'colorToggle', k: 'marqueeBgColor', label: '跑马灯自定义背景色' },
+    ],
+  },
+  {
+    title: '背景音乐',
+    tab: 'content',
+    fields: [
+      { t: 'check', k: 'bgmEnabled', label: '播放背景音乐' },
+      { t: 'custom', id: 'bgmFile' },
+      { t: 'range', k: 'bgmVolume', label: '背景音乐音量', min: 0, max: 1, step: 0.05, fmt: 'pct', unit: '%' },
+      { t: 'check', k: 'bgmLoop', label: '循环播放' },
+    ],
+  },
+  {
+    title: '欢迎幕布',
+    tab: 'content',
+    fields: [
+      { t: 'text', k: 'welcomeText', label: '欢迎文字', max: 200, placeholder: '欢迎光临' },
+      { t: 'font', k: 'welcomeFont', ck: 'welcomeFontCustom', label: '欢迎幕布字体', customLabel: '欢迎幕布字体名称' },
+      { t: 'range', k: 'welcomeFontSize', label: '欢迎文字字号', min: 0, max: 300, step: 4, fmt: 'auto', unit: ' px' },
+      { t: 'colorToggle', k: 'welcomeBgColor', label: '自定义画板底色', fallback: (s) => (s.theme === 'light' ? '#ffffff' : '#12161c') },
+      { t: 'custom', id: 'welcomeImage' },
+    ],
+  },
+  {
+    title: '轮播与团队 PK',
+    tab: 'content',
+    fields: [
+      {
+        t: 'range',
+        k: 'carouselIntervalSec',
+        label: '轮播间隔',
+        min: 3,
+        max: 300,
+        step: 1,
+        fmt: 'num',
+        unit: ' 秒',
+      },
+      { t: 'custom', id: 'carouselViews' },
+    ],
+  },
+  {
     title: '背景',
     tab: 'appearance',
     fields: [
@@ -145,7 +303,7 @@ export const SETTINGS_GROUPS: Group[] = [
     ],
   },
   {
-    title: '卡片',
+    title: '卡片样式',
     tab: 'appearance',
     fields: [
       {
@@ -197,6 +355,14 @@ export const SETTINGS_GROUPS: Group[] = [
         disabled: (s) => s.cardBgMode !== 'acrylic',
       },
       { t: 'range', k: 'cardRadius', label: '卡片圆角', min: 0, max: 32, step: 1, fmt: 'num', unit: ' px' },
+      { t: 'range', k: 'glassBlur', label: '毛玻璃模糊', min: 0, max: 40, step: 1, fmt: 'num', unit: ' px', visible: (s) => s.cardStyle === 'glass' },
+      { t: 'range', k: 'glassOpacity', label: '毛玻璃透明度', min: 0.15, max: 0.95, step: 0.05, fmt: 'pct', unit: '%', visible: (s) => s.cardStyle === 'glass' },
+    ],
+  },
+  {
+    title: '卡片布局与头像',
+    tab: 'appearance',
+    fields: [
       { t: 'range', k: 'memberScale', label: '成员卡片大小', min: 0.6, max: 2, step: 0.05, fmt: 'x', unit: ' 倍' },
       {
         t: 'select',
@@ -226,53 +392,6 @@ export const SETTINGS_GROUPS: Group[] = [
         unit: ' px',
         disabled: (s) => s.avatarSizeMode === 'auto',
       },
-    ],
-  },
-  {
-    title: '队长',
-    tab: 'font',
-    fields: [
-      { t: 'check', k: 'featureTeamCaptain', label: '启用队长功能与卡片标签' },
-      { t: 'text', k: 'teamCaptainLabel', label: '标签文字', max: 8 },
-      {
-        t: 'select',
-        k: 'teamCaptainSizeMode',
-        label: '标签字号模式',
-        opts: [['custom', '固定字号'], ['auto', '跟随姓名大小']],
-      },
-      {
-        t: 'range',
-        k: 'teamCaptainSize',
-        label: '标签字号',
-        min: 8,
-        max: 120,
-        step: 1,
-        fmt: 'num',
-        unit: ' px',
-        disabled: (s) => s.teamCaptainSizeMode === 'auto',
-      },
-      { t: 'colorToggle', k: 'teamCaptainColor', label: '队长突显色（姓名与标签）' },
-    ],
-  },
-  {
-    title: '简介',
-    tab: 'font',
-    fields: [
-      { t: 'check', k: 'featureBio', label: '在卡片上显示简介' },
-      { t: 'font', k: 'bioFont', ck: 'bioFontCustom', label: '简介字体', customLabel: '简介字体名称' },
-      { t: 'range', k: 'bioSize', label: '简介字号', min: 0, max: 64, step: 1, fmt: 'auto', unit: ' px' },
-      { t: 'colorToggle', k: 'bioColor', label: '自定义简介颜色' },
-      {
-        t: 'range',
-        k: 'bioOpacity',
-        label: '简介不透明度',
-        min: 0.2,
-        max: 1,
-        step: 0.05,
-        fmt: 'pct',
-        unit: '%',
-      },
-      { t: 'check', k: 'bioItalic', label: '简介斜体' },
     ],
   },
   {
@@ -310,7 +429,7 @@ export const SETTINGS_GROUPS: Group[] = [
     ],
   },
   {
-    title: '尺寸与细节',
+    title: '卡片尺寸与阴影',
     tab: 'appearance',
     fields: [
       { t: 'range', k: 'boardMaxWidth', label: '页面最大宽度', min: 900, max: 2600, step: 20, fmt: 'num', unit: ' px' },
@@ -324,6 +443,12 @@ export const SETTINGS_GROUPS: Group[] = [
         label: '卡片阴影',
         opts: [['auto', '跟随样式'], ['none', '无'], ['soft', '轻'], ['medium', '中'], ['strong', '强']],
       },
+    ],
+  },
+  {
+    title: '卡片标签与颜色',
+    tab: 'appearance',
+    fields: [
       { t: 'range', k: 'teamAccentWidth', label: '团队色条宽度', min: 0, max: 12, step: 1, fmt: 'num', unit: ' px' },
       { t: 'check', k: 'showTeamAccent', label: '显示团队色条' },
       { t: 'colorToggle', k: 'teamAccentColor', label: '自定义团队色条颜色' },
@@ -340,12 +465,57 @@ export const SETTINGS_GROUPS: Group[] = [
     ],
   },
   {
-    title: '特效',
+    title: '队长',
+    tab: 'appearance',
+    fields: [
+      { t: 'check', k: 'featureTeamCaptain', label: '启用队长功能与卡片标签' },
+      { t: 'text', k: 'teamCaptainLabel', label: '标签文字', max: 8 },
+      {
+        t: 'select',
+        k: 'teamCaptainSizeMode',
+        label: '标签字号模式',
+        opts: [['custom', '固定字号'], ['auto', '跟随姓名大小']],
+      },
+      {
+        t: 'range',
+        k: 'teamCaptainSize',
+        label: '标签字号',
+        min: 8,
+        max: 120,
+        step: 1,
+        fmt: 'num',
+        unit: ' px',
+        disabled: (s) => s.teamCaptainSizeMode === 'auto',
+      },
+      { t: 'colorToggle', k: 'teamCaptainColor', label: '队长突显色（姓名与标签）' },
+    ],
+  },
+  {
+    title: '简介',
+    tab: 'appearance',
+    fields: [
+      { t: 'check', k: 'featureBio', label: '在卡片上显示简介' },
+      { t: 'font', k: 'bioFont', ck: 'bioFontCustom', label: '简介字体', customLabel: '简介字体名称' },
+      { t: 'range', k: 'bioSize', label: '简介字号', min: 0, max: 64, step: 1, fmt: 'auto', unit: ' px' },
+      { t: 'colorToggle', k: 'bioColor', label: '自定义简介颜色' },
+      {
+        t: 'range',
+        k: 'bioOpacity',
+        label: '简介不透明度',
+        min: 0.2,
+        max: 1,
+        step: 0.05,
+        fmt: 'pct',
+        unit: '%',
+      },
+      { t: 'check', k: 'bioItalic', label: '简介斜体' },
+    ],
+  },
+  {
+    title: '记分特效',
     tab: 'effect',
     advanced: true,
     fields: [
-      { t: 'range', k: 'glassBlur', label: '毛玻璃模糊', min: 0, max: 40, step: 1, fmt: 'num', unit: ' px' },
-      { t: 'range', k: 'glassOpacity', label: '毛玻璃透明度', min: 0.15, max: 0.95, step: 0.05, fmt: 'pct', unit: '%' },
       {
         t: 'select',
         k: 'scoreEffect',
@@ -407,7 +577,7 @@ export const SETTINGS_GROUPS: Group[] = [
     ],
   },
   {
-    title: '居中放大突显',
+    title: '突显播放',
     tab: 'effect',
     advanced: true,
     visible: (s) => s.scoreEffect === 'spotlight',
@@ -495,6 +665,14 @@ export const SETTINGS_GROUPS: Group[] = [
         unit: ' px',
         disabled: (s) => s.spotlightSizeMode === 'scale',
       },
+    ],
+  },
+  {
+    title: '突显外观',
+    tab: 'effect',
+    advanced: true,
+    visible: (s) => s.scoreEffect === 'spotlight',
+    fields: [
       {
         t: 'select',
         k: 'spotlightFontFamily',
@@ -566,6 +744,14 @@ export const SETTINGS_GROUPS: Group[] = [
         ],
         disabled: (s) => s.spotlightAvatarEnabled === false,
       },
+    ],
+  },
+  {
+    title: '突显时长与预览',
+    tab: 'effect',
+    advanced: true,
+    visible: (s) => s.scoreEffect === 'spotlight',
+    fields: [
       { t: 'range', k: 'spotlightReturnDuration', label: '飞行动画时长', min: 600, max: 6000, step: 100, fmt: 'num', unit: ' ms' },
       {
         t: 'range',
@@ -633,6 +819,58 @@ export const SETTINGS_GROUPS: Group[] = [
         step: 1,
         fmt: 'num',
         unit: ' px',
+      },
+      {
+        t: 'check',
+        k: 'adminWindowManager',
+        label: '窗口管理器（最小化 / 最大化 / Dock）',
+      },
+      {
+        t: 'check',
+        k: 'adminWindowDock',
+        label: '显示窗口 Dock',
+        disabled: (s) => s.adminWindowManager === false,
+      },
+      {
+        t: 'select',
+        k: 'adminWindowDockPosition',
+        label: 'Dock 位置（也可直接拖动 Dock）',
+        opts: [['bottom', '底部'], ['left', '左侧'], ['right', '右侧']],
+        disabled: (s) => s.adminWindowManager === false || s.adminWindowDock === false,
+      },
+      {
+        t: 'check',
+        k: 'adminWindowSnap',
+        label: '拖动标题栏到屏幕边缘时吸附 / 分屏',
+        disabled: (s) => s.adminWindowManager === false,
+      },
+      {
+        t: 'range',
+        k: 'adminWindowSnapThreshold',
+        label: '吸附触发距离',
+        min: 12,
+        max: 160,
+        step: 4,
+        fmt: 'num',
+        unit: ' px',
+        disabled: (s) => s.adminWindowManager === false || s.adminWindowSnap === false,
+      },
+      {
+        t: 'check',
+        k: 'adminWindowFullscreen',
+        label: '标题栏显示全屏按钮',
+        disabled: (s) => s.adminWindowManager === false,
+      },
+      {
+        t: 'range',
+        k: 'adminWindowAnimMs',
+        label: '窗口动画时长（0=关闭）',
+        min: 0,
+        max: 600,
+        step: 20,
+        fmt: 'num',
+        unit: ' ms',
+        disabled: (s) => s.adminWindowManager === false,
       },
     ],
   },

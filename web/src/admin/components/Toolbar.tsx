@@ -20,6 +20,7 @@ interface Props {
   onSelectProject: (id: string) => void;
   onOpenSettings: () => void;
   onOpenFeatures: () => void;
+  onOpenData: () => void;
   onOpenAssets: () => void;
   onOpenTheme: () => void;
   onOpenStudio: () => void;
@@ -55,6 +56,7 @@ export default function Toolbar({
   onSelectProject,
   onOpenSettings,
   onOpenFeatures,
+  onOpenData,
   onOpenAssets,
   onOpenTheme,
   onOpenStudio,
@@ -134,29 +136,42 @@ export default function Toolbar({
       </select>
       {isAdmin && (
         <>
-          <button className="btn small" type="button" onClick={() => { void addProject(); }}>
-            新建项目
-          </button>
-          <button className="btn small" type="button" onClick={() => { void renameProject(); }} disabled={!project}>
-            重命名
-          </button>
-          <button className="btn small danger" type="button" onClick={() => { void deleteProject(); }} disabled={!project}>
-            删除项目
-          </button>
+          <TopbarPopover label="项目" title="新建、重命名或删除项目" closeOnSelect>
+            <button className="appearance-menu-item" type="button" onClick={() => { void addProject(); }}>
+              新建项目
+            </button>
+            <button
+              className="appearance-menu-item"
+              type="button"
+              disabled={!project}
+              onClick={() => { void renameProject(); }}
+            >
+              重命名当前项目
+            </button>
+            <button
+              className="appearance-menu-item danger"
+              type="button"
+              disabled={!project}
+              onClick={() => { void deleteProject(); }}
+            >
+              删除当前项目
+            </button>
+          </TopbarPopover>
           <TopbarPopover
             label="外观设置"
-            title="管理端主题、排版设置、主题编辑器与主题工作室"
+            title="管理端主题、显示排版、主题编辑与资源"
             closeOnSelect
           >
             <AdminThemePicker inline />
             <div className="appearance-menu-sep" />
+            <span className="topbar-popover-title">显示外观</span>
             <button
               className="appearance-menu-item"
               type="button"
               disabled={!project}
               onClick={onOpenSettings}
             >
-              排版设置
+              显示设置
             </button>
             <button
               className="appearance-menu-item"
@@ -174,20 +189,64 @@ export default function Toolbar({
             >
               主题工作室
             </button>
+            <div className="appearance-menu-sep" />
+            <span className="topbar-popover-title">资源与音效</span>
+            <button
+              className="appearance-menu-item"
+              type="button"
+              disabled={!project}
+              onClick={onOpenAssets}
+            >
+              资源库
+            </button>
+            {project && <SoundQuickMenu project={project} inline />}
           </TopbarPopover>
-          <button className="btn small" type="button" onClick={onOpenFeatures} disabled={!project}>
-            功能
-          </button>
-          <button className="btn small" type="button" onClick={onOpenAssets} disabled={!project}>
-            资源库
-          </button>
-          <button className="btn small" type="button" onClick={onOpenMemberMenu} disabled={!project}>
-            人员菜单
-          </button>
-          <button className="btn small" type="button" onClick={onOpenStorage}>
-            存储后端
-          </button>
-          {project && <SoundQuickMenu project={project} />}
+          <TopbarPopover label="课堂" title="队员按钮、抢答规则与功能开关" closeOnSelect>
+            <button
+              className="appearance-menu-item"
+              type="button"
+              disabled={!project}
+              onClick={onOpenMemberMenu}
+            >
+              人员菜单
+            </button>
+            <button
+              className="appearance-menu-item"
+              type="button"
+              disabled={!project}
+              onClick={onOpenFeatures}
+            >
+              功能开关
+            </button>
+          </TopbarPopover>
+          <TopbarPopover label="系统" title="存储后端与运行模式" closeOnSelect>
+            <button className="appearance-menu-item" type="button" onClick={onOpenStorage}>
+              存储后端
+            </button>
+            <button
+              className="appearance-menu-item"
+              type="button"
+              disabled={!project}
+              onClick={onOpenData}
+            >
+              数据与维护
+            </button>
+            {window.ssbShell?.returnToLauncher && (
+              <button
+                className="appearance-menu-item"
+                type="button"
+                onClick={() => {
+                  void window.ssbShell?.returnToLauncher?.()
+                    .then((res) => {
+                      if (!res.ok) toast(res.error || '切换失败');
+                    })
+                    .catch(() => undefined);
+                }}
+              >
+                切换模式 / 返回欢迎页
+              </button>
+            )}
+          </TopbarPopover>
         </>
       )}
       {canScore && (
@@ -204,44 +263,47 @@ export default function Toolbar({
           撤销记分
         </button>
       )}
-      {window.ssbShell?.returnToLauncher && (
-        <button
-          className="btn small"
-          type="button"
-          title="关闭当前窗口，回到模式选择页"
-          onClick={() => {
-            void window.ssbShell?.returnToLauncher?.()
-              .then((res) => {
-                if (!res.ok) toast(res.error || '切换失败');
-              })
-              .catch(() => undefined);
-          }}
-        >
-          切换模式
-        </button>
-      )}
       {authEnabled && user && (
-        <>
-          <button
-            className="btn small"
-            type="button"
-            onClick={onOpenAccount}
-            title={openAccess ? '开放模式：未启用登录，点击管理访问控制' : '账号与安全'}
-          >
-            {openAccess ? '开放模式 · 管理员' : user.username + ' · ' + (roleLabel[user.role] || user.role)}
+        <TopbarPopover
+          label={openAccess ? '开放模式' : user.username}
+          title={openAccess ? '开放模式：未启用登录，点击管理访问控制' : '账号与安全'}
+          closeOnSelect
+        >
+          <p className="hint topbar-popover-user">
+            {openAccess
+              ? '开放模式 · 所有访问者拥有管理员权限'
+              : user.username + ' · ' + (roleLabel[user.role] || user.role)}
+          </p>
+          <button className="appearance-menu-item" type="button" onClick={onOpenAccount}>
+            账号与安全
           </button>
+          {!isAdmin && window.ssbShell?.returnToLauncher && (
+            <button
+              className="appearance-menu-item"
+              type="button"
+              onClick={() => {
+                void window.ssbShell?.returnToLauncher?.()
+                  .then((res) => {
+                    if (!res.ok) toast(res.error || '切换失败');
+                  })
+                  .catch(() => undefined);
+              }}
+            >
+              切换模式 / 返回欢迎页
+            </button>
+          )}
           {!openAccess && (
             <button
-              className="btn small"
+              className="appearance-menu-item danger"
               type="button"
               onClick={() => {
                 void logout().catch((err: Error) => toast(err.message));
               }}
             >
-              退出
+              退出登录
             </button>
           )}
-        </>
+        </TopbarPopover>
       )}
       {!authEnabled && <span className="hint">本机模式</span>}
       <span className="conn-status" title={connected ? '实时连接正常' : '与服务器断开'}>

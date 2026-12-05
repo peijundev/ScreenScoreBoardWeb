@@ -241,6 +241,26 @@
       setStatus(adminStatus, '读取配置失败：' + error.message, 'error');
     });
 
+    // 勾选后立即保存，避免用户勾选后未点「进入本地模式」就直接退出而丢失选择。
+    localAuthInput.addEventListener('change', async () => {
+      if (state.busy) return;
+      const enabled = localAuthInput.checked;
+      try {
+        const result = await window.ssbLauncher.setLocalAuth(enabled);
+        if (result && result.ok === false) {
+          setStatus(localStatus, '保存登录开关失败：' + (result.error || '未知错误'), 'error');
+          return;
+        }
+        setStatus(
+          localStatus,
+          enabled ? '已启用登录（下次启动生效）' : '已关闭登录（下次启动生效）',
+          'ok',
+        );
+      } catch (error) {
+        setStatus(localStatus, '保存登录开关失败：' + error.message, 'error');
+      }
+    });
+
     localStart.addEventListener('click', async () => {
       if (state.busy) return;
       setBusy(true);

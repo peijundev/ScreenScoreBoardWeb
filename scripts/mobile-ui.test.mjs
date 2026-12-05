@@ -220,8 +220,8 @@ test('手机管理端：全屏对话框与主要流程', { skip: skipReason }, a
   ], { stdio: ['ignore', 'pipe', 'pipe'] });
   t.after(async () => {
     await Promise.all([stopProcess(chrome), stopProcess(server)]);
-    rmSync(dataDir, { recursive: true, force: true });
-    rmSync(profile, { recursive: true, force: true });
+    rmSync(dataDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+    rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
   });
 
   assert.ok(await waitUrl(BASE + '/api/health'), '服务未启动');
@@ -364,7 +364,7 @@ test('手机管理端：全屏对话框与主要流程', { skip: skipReason }, a
     out.vector = Boolean(document.querySelector('.vector-stage svg'));
     byText('关闭')?.click();
     await sleep(300);
-    byText('排版设置')?.click();
+    byText('显示设置')?.click();
     await sleep(600);
     const settings = document.querySelector('.settings-dialog');
     out.settingsMobile = settings?.classList.contains('dialog-mobile') || false;
@@ -436,7 +436,7 @@ test('手机管理端：全屏对话框与主要流程', { skip: skipReason }, a
     byText('更多')?.click();
     await sleep(200);
     out.opHasNewProject = Boolean(byText('新建项目'));
-    out.opHasDataTools = Boolean(byText('功能开关与数据'));
+    out.opHasDataTools = Boolean(byText('功能开关'));
     out.opHasLogout = Boolean(byText('退出登录'));
 
     // 队员：只有「操作 / 更多」两栏，大按钮执行管理端配置的动作
@@ -451,6 +451,8 @@ test('手机管理端：全屏对话框与主要流程', { skip: skipReason }, a
     }
     for (let i = 0; i < 100 && !document.querySelector('.member-console'); i++) await sleep(100);
     out.memberTabs = [...document.querySelectorAll('.member-tab')].map((b) => b.textContent.trim());
+    out.memberTabbarBg = getComputedStyle(document.querySelector('.member-tabbar')).backgroundColor;
+    out.memberTabActiveColor = getComputedStyle(document.querySelector('.member-tab.active')).color;
     out.memberButtons = document.querySelectorAll('.member-action').length;
     out.memberScrollWidth = document.documentElement.scrollWidth;
     out.memberFill = Boolean(document.querySelector('.member-content.is-fill'));
@@ -516,9 +518,15 @@ test('手机管理端：全屏对话框与主要流程', { skip: skipReason }, a
   assert.equal(out.opHasAddForm, false, '操作员不能新增人员');
   assert.equal(out.opHasRemote, true, '操作员保留遥控记分');
   assert.equal(out.opHasNewProject, false, '操作员不能新建项目');
-  assert.equal(out.opHasDataTools, false, '操作员不能导入导出');
+  assert.equal(out.opHasDataTools, false, '操作员不能打开功能开关');
   assert.equal(out.opHasLogout, true, '操作员可退出登录');
   assert.deepEqual(out.memberTabs, ['操作', '更多'], '队员只有两个标签');
+  const tabbarRgb = (out.memberTabbarBg.match(/\d+/g) || []).map(Number);
+  assert.ok(
+    tabbarRgb.length >= 3 && (tabbarRgb[0] + tabbarRgb[1] + tabbarRgb[2]) / 3 > 150,
+    '浅色管理端主题下队员底部菜单使用浅色背景：' + out.memberTabbarBg,
+  );
+  assert.notEqual(out.memberTabActiveColor, 'rgb(17, 17, 17)', '激活标签文字色跟随主题强调色');
   assert.equal(out.memberButtons, 1, '队员看到管理端配置的大按钮');
   assert.equal(out.memberFill, true, '列数 1 且单按钮时铺满模式生效');
   assert.ok(
@@ -671,6 +679,8 @@ test('手机管理端：全屏对话框与主要流程', { skip: skipReason }, a
       document.querySelector('.login-submit')?.click();
     }
     for (let i = 0; i < 100 && !document.querySelector('.topbar'); i++) await sleep(100);
+    byText('课堂')?.click();
+    await sleep(200);
     for (let i = 0; i < 100; i++) {
       const menuButton = byText('人员菜单');
       if (menuButton && !menuButton.disabled) {
@@ -688,6 +698,7 @@ test('手机管理端：全屏对话框与主要流程', { skip: skipReason }, a
         missingDialog: true,
         debug: {
           topbar: Boolean(document.querySelector('.topbar')),
+          classroom: Boolean(byText('课堂')),
           menuButton: Boolean(byText('人员菜单')),
           dialogs: document.querySelectorAll('.settings-dialog').length,
           login: Boolean(document.querySelector('#login-username')),

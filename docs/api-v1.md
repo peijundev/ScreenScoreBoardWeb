@@ -195,7 +195,7 @@ curl -X PATCH http://localhost:3000/api/v1/themes/th_x/layers \
 | PATCH | `/projects/:projectId/settings` | 批量修改，body `{ "patch": { "accent": "#112233" } }`；未知键 `422` |
 | POST | `/projects/:projectId/layout/reset` | 清空全部人员/团队自由布局 |
 
-设置键与范围见 `GET /openapi.json` 或管理端「排版设置」。旧 WebSocket `updateSettings` 会静默忽略未知键；REST 会明确拒绝，便于原生客户端尽早发现拼写错误。
+设置键与范围见 `GET /openapi.json` 或管理端「显示设置」。旧 WebSocket `updateSettings` 会静默忽略未知键；REST 会明确拒绝，便于原生客户端尽早发现拼写错误。
 
 ### 主题库
 
@@ -254,8 +254,8 @@ curl -X PATCH http://localhost:3000/api/v1/themes/th_x/layers \
 | 方法 | 路径 | 说明 |
 |---|---|---|
 | GET | `/storage` | 脱敏配置、来源、后端元数据、运行状态、`restartRequired` |
-| GET | `/storage/export` | 整库导出：`format=json\|sqlite\|txt\|native`，`scope=projects,themes,themeDrafts`；返回文件下载；仅 admin |
-| POST | `/storage/import` | 整库导入：原始文件 body，`format=auto\|json\|sqlite\|txt`，`scope=…`；替换所选范围并清理相关运行态；仅 admin |
+| GET | `/storage/export` | 整库导出：`format=json\|sqlite\|txt\|native`，`scope=projects,themes,themeDrafts`，可选 `includeAuth=1`（仅 JSON）；返回文件下载；仅 admin |
+| POST | `/storage/import` | 整库导入：原始文件 body，`format=auto\|json\|sqlite\|txt`，`scope=…`，文件含账号时须 `includeAuth=1`；替换所选范围并清理相关运行态；仅 admin |
 | GET | `/storage/health` | 连接/锁/revision/warnings；`?refresh=1` 强制探测 |
 | PUT | `/storage` | 保存配置（不迁移），body `{ "kind": "txt", "options": {…}, "clearPassword": false }` |
 | POST | `/storage/test` | 测试连接，body `{ "kind": "redis", "options": {…} }`；失败也返回 200 与 `{ "ok": false }` |
@@ -264,7 +264,9 @@ curl -X PATCH http://localhost:3000/api/v1/themes/th_x/layers \
 - 仅管理员可访问，且不会出现在 MCP 工具表中。
 - 响应永不包含密码；配置写入 `DATA_DIR/storage.json`（0600）。
 - 全新部署默认 `sqlite`；没有 `storage.json`/存储环境变量但存在旧 `DATA_DIR/state.json` 时自动识别为 JSON。
-- `/storage/export` / `/storage/import` 作用于项目、主题库与主题草稿；不含鉴权数据、上传资源与运行态。导出可选 JSON / SQLite / TXT / 当前后端原生文件；导入支持自动识别 JSON / SQLite / TXT，并替换所选范围的数据。
+- `/storage/export` / `/storage/import` 作用于项目、主题库与主题草稿；默认不含鉴权数据、上传资源与运行态。导出可选 JSON / SQLite / TXT / 当前后端原生文件；导入支持自动识别 JSON / SQLite / TXT，并替换所选范围的数据。
+- **可选导出账号**：`GET /storage/export?format=json&includeAuth=1` 会在 JSON 中额外写入 `auth.users`，包含用户名、角色、队员绑定与密码哈希（scrypt），但不包含会话与 API 令牌。响应带 `X-SSB-Warning: includes-auth` 与 `warnings` 字段；服务端记录审计日志。密码哈希可被离线破解，文件必须按凭据保管。其他格式不支持账号导出（422）。
+- **可选导入账号**：文件含 `auth` 时，必须显式传 `includeAuth=1`，否则返回 422。导入会用文件中的账号**替换全部账号**，吊销所有会话与令牌（导入后需重新登录），并要求至少一个启用中的管理员；引用不存在项目/人员的队员绑定会被清空并写入 `warnings`。
 - 保存/迁移后需要重启服务；详见 [storage-backends.md](storage-backends.md)。
 
 上传示例：

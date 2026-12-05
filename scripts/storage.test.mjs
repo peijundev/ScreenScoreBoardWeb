@@ -1520,4 +1520,13 @@ test('管理端存储对话框提供整库导出与导入', () => {
   assert.ok(src.includes('importStorageLibrary'), '调用整库导入 API');
   assert.ok(src.includes('LIBRARY_SECTIONS'), '可选择导出/导入范围');
   assert.ok(src.includes('当前后端原生文件'), '支持原生文件格式');
+  assert.ok(src.includes('包含账号与密码哈希'), '导出可显式包含账号');
+  assert.ok(src.includes('passwordHash') || src.includes('密码哈希'), '界面说明导出包含密码哈希');
+  assert.ok(src.includes('同时导入账号'), '导入需显式确认账号');
+  assert.ok(src.includes('hint warn'), '账号导出/导入带危险警告');
+  const library = readFileSync(
+    new URL('../web/src/shared/storage.ts', import.meta.url),
+    'utf8',
+  );
+  assert.ok(library.includes("params.set('includeAuth', '1')"), '导出/导入请求带 includeAuth 参数');
 });

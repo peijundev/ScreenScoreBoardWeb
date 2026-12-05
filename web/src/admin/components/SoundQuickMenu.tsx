@@ -7,7 +7,14 @@ import { useAppStore } from '../../shared/store';
 import { toast } from '../../shared/ui';
 
 /** 顶部快捷菜单：临时切换当前项目的记分音效，修改立即保存并试听 */
-export default function SoundQuickMenu({ project }: { project: Project }): JSX.Element {
+export default function SoundQuickMenu({
+  project,
+  inline = false,
+}: {
+  project: Project;
+  /** 内嵌到「外观设置」面板时不渲染独立触发器与浮层。 */
+  inline?: boolean;
+}): JSX.Element {
   const sendOp = useAppStore((s) => s.sendOp);
   const [open, setOpen] = useState(false);
   const [pos, setPos] = useState<{ top: number; right: number } | null>(null);
@@ -21,16 +28,17 @@ export default function SoundQuickMenu({ project }: { project: Project }): JSX.E
   const preset = String(project.settings.soundPreset || 'default');
   const value = customSound || 'preset:' + preset;
   const volume = Number(project.settings.soundVolume) || 0;
+  const active = inline || open;
 
   useEffect(() => {
-    if (!open) return;
+    if (!active) return;
     listAssets()
       .then((list) => setAssets([...list.sounds].sort((a, b) => b.mtime - a.mtime)))
       .catch(() => setAssets([]));
-  }, [open]);
+  }, [active]);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open || inline) return;
     function closeNow(): void {
       setOpen(false);
       setPos(null);
@@ -53,7 +61,7 @@ export default function SoundQuickMenu({ project }: { project: Project }): JSX.E
       window.removeEventListener('resize', closeNow);
       window.removeEventListener('scroll', closeNow, true);
     };
-  }, [open]);
+  }, [open, inline]);
 
   // 弹出层挂到 body：顶栏在 macOS 主题下带 backdrop-filter，会创建层叠上下文，
   // 若留在顶栏内部，z-index 再高也会被后面的对话框整体盖住。
@@ -84,6 +92,52 @@ export default function SoundQuickMenu({ project }: { project: Project }): JSX.E
     }
   }
 
+  const content = (
+    <>
+      <label className="check">
+        <input
+          type="checkbox"
+          checked={soundEnabled}
+          onChange={(e) => patchSettings({ soundEnabled: e.target.checked })}
+        />
+        记分音效
+      </label>
+      <div className="sound-quick-group">
+        <span className="sound-quick-title">内置音效</span>
+        {SOUND_PRESETS.map((p) => (
+          <button
+            key={p.id}
+            type="button"
+            className={'sound-quick-item' + (value === 'preset:' + p.id ? ' active' : '')}
+            onClick={() => apply('preset:' + p.id)}
+          >
+            {p.name}
+          </button>
+        ))}
+      </div>
+      {assets.length > 0 && (
+        <div className="sound-quick-group">
+          <span className="sound-quick-title">已导入音效</span>
+          {assets.map((a) => (
+            <button
+              key={a.path}
+              type="button"
+              className={'sound-quick-item' + (value === a.path ? ' active' : '')}
+              title={a.path}
+              onClick={() => apply(a.path)}
+            >
+              {a.path.split('/').pop()}
+            </button>
+          ))}
+        </div>
+      )}
+    </>
+  );
+
+  if (inline) {
+    return <div className="sound-quick-inline">{content}</div>;
+  }
+
   return (
     <div className="sound-quick" ref={wrapRef}>
       <button
@@ -98,43 +152,7 @@ export default function SoundQuickMenu({ project }: { project: Project }): JSX.E
       </button>
       {open && pos && createPortal(
         <div className="sound-quick-pop" ref={popRef} style={{ top: pos.top, right: pos.right }}>
-          <label className="check">
-            <input
-              type="checkbox"
-              checked={soundEnabled}
-              onChange={(e) => patchSettings({ soundEnabled: e.target.checked })}
-            />
-            记分音效
-          </label>
-          <div className="sound-quick-group">
-            <span className="sound-quick-title">内置音效</span>
-            {SOUND_PRESETS.map((p) => (
-              <button
-                key={p.id}
-                type="button"
-                className={'sound-quick-item' + (value === 'preset:' + p.id ? ' active' : '')}
-                onClick={() => apply('preset:' + p.id)}
-              >
-                {p.name}
-              </button>
-            ))}
-          </div>
-          {assets.length > 0 && (
-            <div className="sound-quick-group">
-              <span className="sound-quick-title">已导入音效</span>
-              {assets.map((a) => (
-                <button
-                  key={a.path}
-                  type="button"
-                  className={'sound-quick-item' + (value === a.path ? ' active' : '')}
-                  title={a.path}
-                  onClick={() => apply(a.path)}
-                >
-                  {a.path.split('/').pop()}
-                </button>
-              ))}
-            </div>
-          )}
+          {content}
         </div>,
         document.body,
       )}

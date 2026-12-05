@@ -37,6 +37,12 @@ const { send } = require('../../static');
 const { config } = require('../../config');
 const { logger } = require('../../logger');
 const { ApiUnprocessableError, ApiConflictError } = require('../errors');
+const authStore = require('../../auth/store');
+
+const EXPORT_AUTH_WARNING =
+  '导出文件包含账号、角色、项目绑定与密码哈希（scrypt）。持有文件的人可以离线尝试破解密码，请只保存到受控位置，不要通过公开链接或聊天工具分享。';
+const IMPORT_AUTH_WARNING =
+  '已替换全部账号并吊销所有会话与令牌；所有用户需要重新登录。';
 
 let healthCache = { at: 0, value: /** @type {any} */ (null) };
 let migrationRunning = false;
@@ -148,12 +154,6 @@ function libraryContentType(format) {
   return 'application/json; charset=utf-8';
 }
 
-function libraryExtension(format) {
-  if (format === 'sqlite') return 'db';
-  if (format === 'txt') return 'txt';
-  return 'json';
-}
-
 /** 整库导出：可选 JSON / SQLite / TXT / 当前后端原生文件。 */
 async function exportLibraryHandler(ctx) {
   const format = String(ctx.query.format || 'json');
@@ -161,6 +161,13 @@ async function exportLibraryHandler(ctx) {
     throw new ApiUnprocessableError('不支持的导出格式：' + format);
   }
   const scope = parseLibraryScope(ctx.query.scope);
+  const includeAuth = ctx.query.includeAuth === '1' || ctx.query.includeAuth === 'true';
+  if (includeAuth && format !== 'json') {
+    throw new ApiUnprocessableError('账号数据仅支持 JSON 格式导出');
+  }
+  if (includeAuth && !authStore.isEnabled()) {
+    throw new ApiUnprocessableError('当前未启用登录，没有可导出的账号');
+  }
   await flushSave();
 
   if (format === 'native') {
@@ -208,19 +215,36 @@ async function exportLibraryHandler(ctx) {
   }
 
   const library = exportLibraryState(scope);
-  const body = format === 'txt'
-    ? JSON.stringify(library, null, 2)
-    : JSON.stringify({
-        format: 'screenscoreboard.library',
-        version: 1,
-        exportedAt: new Date().toISOString(),
-        scope,
-        state: library,
-      });
-  send(ctx.res, 200, body, {
+  if (format === 'txt') {
+    send(ctx.res, 200, JSON.stringify(library, null, 2), {
+      'Content-Type': libraryContentType(format),
+      'Content-Disposition': `attachment; filename="screenscoreboard-library-${libraryStamp()}.txt"`,
+      'Cache-Control': 'no-store',
+    });
+    return;
+  }
+
+  const payload = {
+    format: 'screenscoreboard.library',
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    scope,
+    state: library,
+  };
+  if (includeAuth) {
+    payload.includeAuth = true;
+    payload.auth = { users: authStore.exportUsersForBackup() };
+    payload.warnings = [EXPORT_AUTH_WARNING];
+    logger.warn('整库导出包含账号与密码哈希', {
+      actor: actorOf(ctx) || 'unknown',
+      users: payload.auth.users.length,
+    });
+  }
+  send(ctx.res, 200, JSON.stringify(payload), {
     'Content-Type': libraryContentType(format),
-    'Content-Disposition': `attachment; filename="screenscoreboard-library-${libraryStamp()}.${libraryExtension(format)}"`,
+    'Content-Disposition': `attachment; filename="screenscoreboard-library-${libraryStamp()}.json"`,
     'Cache-Control': 'no-store',
+    ...(includeAuth ? { 'X-SSB-Warning': 'includes-auth' } : {}),
   });
 }
 
@@ -231,6 +255,7 @@ async function importLibraryHandler(ctx) {
     throw new ApiUnprocessableError('不支持的导入格式：' + format);
   }
   const scope = parseLibraryScope(ctx.query.scope);
+  const includeAuth = ctx.query.includeAuth === '1' || ctx.query.includeAuth === 'true';
   const data = await readRawBody(ctx.req, 100 * 1024 * 1024, '导入文件超过上限（100MB）');
   if (!data.length) throw new ApiUnprocessableError('导入文件为空');
 
@@ -270,7 +295,25 @@ async function importLibraryHandler(ctx) {
     }
   }
 
+  const authBackup = parsed && typeof parsed === 'object' && parsed.auth && typeof parsed.auth === 'object'
+    ? parsed.auth
+    : null;
+  if (authBackup) {
+    if (!includeAuth) {
+      throw new ApiUnprocessableError(
+        '文件包含账号数据；如确认要连同账号一起导入，请勾选「同时导入账号」后重试',
+      );
+    }
+    if (!authStore.isEnabled()) {
+      throw new ApiUnprocessableError('当前未启用登录，无法导入账号');
+    }
+  }
+  if (includeAuth && !authBackup) {
+    throw new ApiUnprocessableError('文件中不包含账号数据');
+  }
+
   const imported = sanitizeLibraryImport(parsed, scope);
+  const importedUsers = authBackup ? authStore.validateUsersBackup(authBackup.users) : null;
   const oldProjectIds = Object.keys(state.projects);
   if (imported.projects) state.projects = imported.projects;
   if (imported.themes) state.themes = imported.themes;
@@ -290,18 +333,44 @@ async function importLibraryHandler(ctx) {
     for (const projectId of oldProjectIds) runtime.clearProjectRuntime(projectId);
   }
 
+  let clearedBindings = 0;
+  if (importedUsers) {
+    // 账号里的队员绑定必须指向导入后的项目与人员，否则清空并提示。
+    for (const user of importedUsers) {
+      if (user.role !== 'member') continue;
+      const project = user.memberProjectId ? state.projects[user.memberProjectId] : null;
+      const person = project ? project.people[user.memberPersonId] : null;
+      if (!project || !person) {
+        user.memberProjectId = null;
+        user.memberPersonId = null;
+        clearedBindings += 1;
+      }
+    }
+  }
+
   save();
   await flushSave();
+  const authResult = importedUsers ? authStore.replaceUsersFromBackup(importedUsers) : null;
   broadcastState();
+  const warnings = [];
+  if (authResult) {
+    warnings.push(IMPORT_AUTH_WARNING);
+    if (clearedBindings > 0) {
+      warnings.push(`${clearedBindings} 个队员账号的项目/人员绑定在导入数据中不存在，已清空。`);
+    }
+  }
   return {
     data: {
       scope,
       detectedFormat: detected,
+      includeAuth: Boolean(authResult),
       counts: {
         projects: imported.projects ? Object.keys(imported.projects).length : null,
         themes: imported.themes ? Object.keys(imported.themes).length : null,
         themeDrafts: imported.themeDrafts ? Object.keys(imported.themeDrafts).length : null,
+        users: authResult ? authResult.users : null,
       },
+      warnings,
     },
   };
 }

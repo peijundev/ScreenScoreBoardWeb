@@ -141,6 +141,8 @@ export default function StorageDialog({ onClose }: Props): JSX.Element {
     themes: true,
     themeDrafts: true,
   });
+  const [exportAuth, setExportAuth] = useState(false);
+  const [importAuth, setImportAuth] = useState(false);
   const importFileRef = useRef<HTMLInputElement>(null);
 
   const load = useCallback(async () => {
@@ -281,9 +283,11 @@ export default function StorageDialog({ onClose }: Props): JSX.Element {
       return;
     }
     const ok = await confirm({
-      title: '整库导入',
-      message: '将替换所选范围的数据，并清理相关项目的运行态（撤销/倒计时/突显/抢答）。建议先导出备份。确定继续？',
-      confirmText: '导入',
+      title: importAuth ? '整库导入（含账号）' : '整库导入',
+      message: importAuth
+        ? '将替换所选范围的数据，并用文件中的账号替换当前全部账号；所有会话与令牌会立即失效，导入后需要重新登录。确认文件来源可信并已备份？'
+        : '将替换所选范围的数据，并清理相关项目的运行态（撤销/倒计时/突显/抢答）。建议先导出备份。确定继续？',
+      confirmText: importAuth ? '导入并替换账号' : '导入',
       danger: true,
     });
     if (!ok) return;
@@ -293,8 +297,18 @@ export default function StorageDialog({ onClose }: Props): JSX.Element {
       const result = await importStorageLibrary(file, {
         format: importFormat,
         scope: selectedImportScope,
+        includeAuth: importAuth,
       });
       const counts = result.counts;
+      if (importAuth && counts.users != null) {
+        setNotice({
+          type: 'warn',
+          text: `整库导入完成：项目 ${counts.projects ?? '未选'}、主题 ${counts.themes ?? '未选'}、草稿 ${counts.themeDrafts ?? '未选'}、账号 ${counts.users} 个。所有会话已失效，即将返回登录页。`,
+        });
+        if (importFileRef.current) importFileRef.current.value = '';
+        window.setTimeout(() => window.location.reload(), 2000);
+        return;
+      }
       setNotice({
         type: 'ok',
         text: `整库导入完成：项目 ${counts.projects ?? '未选'}、主题 ${counts.themes ?? '未选'}、草稿 ${counts.themeDrafts ?? '未选'}。`,
@@ -554,7 +568,7 @@ export default function StorageDialog({ onClose }: Props): JSX.Element {
             <section className="storage-migrate storage-library">
               <h4>整库导出</h4>
               <p className="hint">
-                选择要导出的范围与格式；不含账号/令牌、上传资源与运行态。
+                选择要导出的范围与格式；默认不含账号/令牌、上传资源与运行态。账号数据仅在勾选下方选项并以 JSON 导出时包含。
               </p>
               <div className="storage-library-row">
                 {LIBRARY_SECTIONS.map(([key, label]) => (
@@ -573,7 +587,11 @@ export default function StorageDialog({ onClose }: Props): JSX.Element {
                   格式
                   <select
                     value={exportFormat}
-                    onChange={(e) => setExportFormat(e.target.value as LibraryExportFormat)}
+                    onChange={(e) => {
+                      const next = e.target.value as LibraryExportFormat;
+                      setExportFormat(next);
+                      if (next !== 'json') setExportAuth(false);
+                    }}
                   >
                     <option value="json">JSON</option>
                     <option value="sqlite">SQLite</option>
@@ -596,15 +614,33 @@ export default function StorageDialog({ onClose }: Props): JSX.Element {
                 ) : selectedExportScope.length ? (
                   <a
                     className="btn"
-                    href={storageLibraryExportUrl(exportFormat, selectedExportScope)}
+                    href={storageLibraryExportUrl(exportFormat, selectedExportScope, exportAuth)}
                     download
                   >
-                    导出
+                    {exportAuth ? '导出（含账号）' : '导出'}
                   </a>
                 ) : (
                   <button className="btn" type="button" disabled>请选择范围</button>
                 )}
               </div>
+              <label className="storage-check">
+                <input
+                  type="checkbox"
+                  checked={exportAuth}
+                  disabled={exportFormat !== 'json'}
+                  onChange={(e) => setExportAuth(e.target.checked)}
+                />
+                <span>包含账号与密码哈希（仅 JSON）</span>
+              </label>
+              {exportAuth && (
+                <p className="hint warn">
+                  ⚠️ 导出文件将包含账号、角色、项目绑定和密码哈希（scrypt）。持有文件的人可以离线尝试破解密码；
+                  请只保存到受控位置，不要通过公开链接或聊天工具分享。
+                </p>
+              )}
+              <p className="hint">
+                账号数据只能随 JSON 格式导出，且服务端必须已启用登录；本机免登录模式没有可导出的账号。
+              </p>
               {exportFormat === 'native' && (
                 <p className="hint">原生文件会导出当前后端的全部数据，忽略上方范围选择；仅支持 JSON / TXT / SQLite 文件后端。</p>
               )}
@@ -617,6 +653,7 @@ export default function StorageDialog({ onClose }: Props): JSX.Element {
               <h4>整库导入</h4>
               <p className="hint">
                 支持 JSON / SQLite / TXT 或自动识别。导入会替换所选范围的数据，并清理相关项目的运行态；建议先导出备份。
+                若文件包含账号数据，必须显式勾选「同时导入账号」才会替换账号。
               </p>
               <div className="storage-library-row">
                 <input
@@ -655,9 +692,23 @@ export default function StorageDialog({ onClose }: Props): JSX.Element {
                   disabled={busy !== null || !selectedImportScope.length}
                   onClick={() => { void runImport(); }}
                 >
-                  {busy === 'import' ? '导入中…' : '导入整库'}
+                  {busy === 'import' ? '导入中…' : importAuth ? '导入整库（含账号）' : '导入整库'}
                 </button>
               </div>
+              <label className="storage-check">
+                <input
+                  type="checkbox"
+                  checked={importAuth}
+                  onChange={(e) => setImportAuth(e.target.checked)}
+                />
+                <span>同时导入账号（替换全部账号）</span>
+              </label>
+              {importAuth && (
+                <p className="hint warn">
+                  ⚠️ 将用文件中的账号替换当前全部账号；所有会话与令牌会立即失效，导入后需要重新登录。
+                  若文件中的管理员密码未知，可能导致无人能登录。请确认文件来源可信。
+                </p>
+              )}
             </section>
 
             {testResult && (

@@ -7,10 +7,11 @@ import { useSettingsCtx } from '../hooks/useSettingsCtx';
 import DialogShell from './DialogShell';
 
 const TABS: Array<[SettingsTab, string]> = [
-  ['layout', '版式'],
-  ['appearance', '外观'],
-  ['font', '字体'],
-  ['effect', '特效'],
+  ['layout', '布局'],
+  ['content', '内容'],
+  ['appearance', '卡片'],
+  ['font', '文字'],
+  ['effect', '动效'],
 ];
 
 export default function SettingsDialog({
@@ -28,7 +29,7 @@ export default function SettingsDialog({
 
   return (
     <DialogShell
-      title="排版设置"
+      title="显示设置"
       storageKey="settingsDialog"
       resizable={project.settings.featureSettingsResize !== false}
       defaultWidth={920}
@@ -47,6 +48,11 @@ export default function SettingsDialog({
           </button>
         ))}
       </div>
+      {tab === 'content' && (
+        <p className="hint">
+          这里调整已启用功能的参数；时钟、倒计时、排行榜、跑马灯、欢迎幕布、轮播与团队 PK 的启用开关在「课堂 → 功能开关 → 显示」。
+        </p>
+      )}
       {groups.map((group) => (
         <div className={'set-group' + (group.advanced ? ' advanced' : '')} key={group.title}>
           <h3>{group.title}</h3>
