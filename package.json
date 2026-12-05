@@ -70,6 +70,7 @@
     "node": ">=24"
   },
   "dependencies": {
+    "@peijundev/libwebdialogshell-react": "0.1.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "smol-toml": "^1.9.1",

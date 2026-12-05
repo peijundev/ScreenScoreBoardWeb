@@ -13,8 +13,14 @@ import AccountDialog from './components/AccountDialog';
 import StorageDialog from './components/StorageDialog';
 import BatchAddDialog from './components/BatchAddDialog';
 import MobileNav, { type MobileTab } from './components/MobileNav';
-import WindowDock from './components/WindowDock';
-import { WindowManagerProvider } from './windowManager';
+import {
+  Dock,
+  WindowManagerProvider,
+  ZH_CN_LABELS,
+  type ThemePreset,
+  type WindowManagerConfig,
+} from '@peijundev/libwebdialogshell-react';
+import { useAdminTheme } from './hooks/useAdminTheme';
 import MemberConsole from './components/MemberConsole';
 import MemberMenuDialog from './components/MemberMenuDialog';
 import WelcomeScreen from './components/WelcomeScreen';
@@ -53,6 +59,7 @@ export default function App(): JSX.Element {
   const project = isMember ? boundProject : projectOf(snapshot, projectId);
   const isSmall = useMediaQuery('(max-width: 860px)');
   const mobile = isSmall && project?.settings.featureMobileAdmin !== false;
+  const { theme: adminTheme } = useAdminTheme();
   const memberMode = isMember && (project ? project.settings.featureMemberConsole !== false : true);
 
   function openDialog(kind: DialogKind): void {
@@ -79,23 +86,43 @@ export default function App(): JSX.Element {
     }).catch(() => undefined);
   }, [project, sendOp]);
 
-  const windowManager = useMemo(() => {
+  const windowConfig = useMemo<WindowManagerConfig>(() => {
     const settings = project?.settings;
     const anim = settings ? Number(settings.adminWindowAnimMs) : 160;
     const rawPosition = settings ? String(settings.adminWindowDockPosition || 'bottom') : 'bottom';
     const position = rawPosition === 'left' || rawPosition === 'right' ? rawPosition : 'bottom';
     const threshold = settings ? Number(settings.adminWindowSnapThreshold) : 48;
+    const themeMode = adminTheme.endsWith('-dark') ? 'dark' : 'light';
+    const themePreset: ThemePreset = adminTheme.startsWith('macos')
+      ? 'macos'
+      : adminTheme.startsWith('breeze')
+        ? 'breeze'
+        : adminTheme.startsWith('adwaita')
+          ? 'adwaita'
+          : 'material';
     return {
       enabled: !mobile && (settings ? settings.adminWindowManager !== false : true),
       dock: !mobile && (settings ? settings.adminWindowDock !== false : true),
-      animMs: Number.isFinite(anim) ? Math.min(600, Math.max(0, anim)) : 160,
-      position: position as 'bottom' | 'left' | 'right',
+      dockPosition: position,
+      onDockPositionChange: !mobile && project ? setDockPosition : undefined,
       snap: !mobile && (settings ? settings.adminWindowSnap !== false : true),
       snapThreshold: Number.isFinite(threshold) ? Math.min(160, Math.max(12, threshold)) : 48,
       fullscreen: !mobile && (settings ? settings.adminWindowFullscreen !== false : true),
-      setPosition: !mobile && project ? setDockPosition : undefined,
+      animationMs: Number.isFinite(anim) ? Math.min(600, Math.max(0, anim)) : 160,
+      breakpoint: 860,
+      theme: themeMode,
+      themePreset,
+      labels: ZH_CN_LABELS,
+      dockStyle: 'auto',
+      dockItemDisplay: 'icon-title',
+      snapCorners: true,
+      snapPreview: true,
+      contextMenu: true,
+      ripple: true,
+      minimizeEffect: 'auto',
+      zIndexBase: 1000,
     };
-  }, [mobile, project, setDockPosition]);
+  }, [adminTheme, mobile, project, setDockPosition]);
 
   const touchTarget = project?.settings.adminTouchTargetSize ?? 44;
   useEffect(() => {
@@ -114,7 +141,7 @@ export default function App(): JSX.Element {
   }, [project, projectId]);
 
   return (
-    <WindowManagerProvider value={windowManager}>
+    <WindowManagerProvider config={windowConfig}>
       {!mobile && !memberMode && projects.length > 0 && (
         <Toolbar
           project={project}
@@ -266,7 +293,7 @@ export default function App(): JSX.Element {
       {project && isAdmin && dialogs.includes('memberMenu') && (
         <MemberMenuDialog project={project} onClose={() => closeDialog('memberMenu')} />
       )}
-      <WindowDock />
+      <Dock />
       <DialogHost />
     </WindowManagerProvider>
   );

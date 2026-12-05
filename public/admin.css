@@ -539,60 +539,23 @@ body {
   resize: vertical;
 }
 
-/* ---- 显示设置窗口：非模态、可拖动、可拉伸 ---- */
-.settings-dialog {
-  position: fixed;
-  left: 60px;
-  top: 70px;
-  margin: 0;
-  z-index: 1000;
-  width: min(900px, 94vw);
-  max-width: 96vw;
-  max-height: 92vh;
-  min-width: 480px;
-  min-height: 260px;
-  padding: 0;
-  background: var(--card);
-  color: var(--text);
-  border: 1px solid var(--card-border);
-  border-radius: 0;
-  overflow: hidden;
-  resize: none;
-  container-type: inline-size;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
+/* 窗口 chrome（定位 / 缩放 / 标题栏 / Dock / 吸附 / 全屏）由
+   @peijundev/libwebdialogshell-react 提供；这里只保留业务布局与主题变量。 */
+
+/* 库的 macOS / Breeze / Adwaita 预设默认隐藏全屏键。管理端设置
+   adminWindowFullscreen 的文案是「标题栏显示全屏按钮」，这里用更高特异性
+   把它显示出来；按钮是否渲染仍由 config.fullscreen 控制。 */
+body[data-theme] .settings-dialog.wm-window [data-wm-control='fullscreen'] {
+  display: inline-flex;
 }
-.settings-dialog[open] { display: flex; flex-direction: column; }
-/* 八方向缩放热区：边缘 + 四角，像桌面窗口一样 */
-.dialog-resize-handle { position: absolute; z-index: 4; }
-.dialog-resize-n,
-.dialog-resize-s { left: 16px; right: 16px; height: 8px; cursor: ns-resize; }
-.dialog-resize-n { top: 0; }
-.dialog-resize-s { bottom: 0; }
-.dialog-resize-e,
-.dialog-resize-w { top: 16px; bottom: 16px; width: 8px; cursor: ew-resize; }
-.dialog-resize-e { right: 0; }
-.dialog-resize-w { left: 0; }
-.dialog-resize-ne,
-.dialog-resize-nw,
-.dialog-resize-se,
-.dialog-resize-sw { width: 16px; height: 16px; }
-.dialog-resize-ne { top: 0; right: 0; cursor: nesw-resize; }
-.dialog-resize-nw { top: 0; left: 0; cursor: nwse-resize; }
-.dialog-resize-se { bottom: 0; right: 0; cursor: nwse-resize; }
-.dialog-resize-sw { bottom: 0; left: 0; cursor: nesw-resize; }
-.dialog-resize-se::after {
-  content: '';
-  position: absolute;
-  right: 3px;
-  bottom: 3px;
-  width: 8px;
-  height: 8px;
-  background:
-    linear-gradient(135deg, transparent 0 45%, var(--text-dim) 45% 55%, transparent 55% 70%,
-      var(--text-dim) 70% 80%, transparent 80%);
-  opacity: 0.7;
+body[data-theme^='macos'] .settings-dialog.wm-window [data-wm-control='fullscreen'] {
+  order: 4;
+  background: #c7c7cc;
+  font-size: 9px;
+  line-height: 12px;
+  color: #1d1d1f;
 }
-.settings-dialog.no-resize .dialog-resize-handle { display: none; }
+
 .feature-grid {
   grid-column: 1 / -1;
   display: grid;
@@ -641,206 +604,6 @@ body {
   .settings-dialog .set-group.advanced { grid-template-columns: 1fr; }
   .settings-dialog .feature-grid { grid-template-columns: 1fr; }
 }
-.settings-dialog::backdrop { background: transparent; }
-.settings-dialog.dragging { user-select: none; }
-.dialog-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  background: var(--panel-head);
-  padding: 8px 12px;
-  cursor: move;
-  border-bottom: 1px solid var(--card-border);
-  cursor: move;
-  user-select: none;
-  touch-action: none;
-  flex: 0 0 auto;
-}
-.dialog-header h2 {
-  font-size: 14px;
-  font-weight: 600;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.dialog-header .btn { cursor: pointer; }
-.dialog-window-controls {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  flex: 0 0 auto;
-}
-.dialog-window-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 24px;
-  padding: 0;
-  border: 1px solid var(--card-border);
-  border-radius: 4px;
-  background: var(--btn-bg);
-  color: var(--text);
-  font: inherit;
-  font-size: 13px;
-  line-height: 1;
-  cursor: pointer;
-}
-.dialog-window-btn:hover { background: var(--hover); }
-.dialog-window-btn:active { transform: translateY(1px); }
-
-.settings-dialog.dialog-fullscreen {
-  border: 0;
-  border-radius: 0;
-  max-width: none;
-  max-height: none;
-}
-.settings-dialog.dialog-snapped { border-radius: 0; }
-
-/* 拖动标题栏接近屏幕边缘时显示的分屏预览 */
-.dialog-snap-preview {
-  position: fixed;
-  z-index: 900;
-  pointer-events: none;
-  border: 2px solid var(--accent);
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--accent) 16%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent);
-  transition: left 120ms ease, top 120ms ease, width 120ms ease, height 120ms ease;
-}
-
-/* 窗口管理器：打开 / 还原时的轻量动画，时长由设置写入 --wm-anim */
-.settings-dialog.wm-managed {
-  animation: wm-window-in var(--wm-anim, 160ms) ease-out;
-}
-@keyframes wm-window-in {
-  from { opacity: 0; transform: scale(0.985); }
-  to { opacity: 1; transform: scale(1); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .settings-dialog.wm-managed { animation: none; }
-}
-
-/* Dock：窗口最小化后的停靠栏 */
-.window-dock {
-  position: fixed;
-  z-index: 5000;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  max-width: calc(100vw - 24px);
-  padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
-  overflow: auto;
-  background: var(--card);
-  border: 1px solid var(--card-border);
-  border-radius: 12px;
-  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.24);
-  backdrop-filter: blur(10px);
-  /* 拖动时用 translate 跟手；松手吸附后由 position 类重新定位。 */
-  translate: var(--dock-dx, 0px) var(--dock-dy, 0px);
-  transition: translate var(--wm-anim, 160ms) ease-out;
-}
-.window-dock.is-dragging {
-  transition: none;
-  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.32);
-}
-.dock-bottom {
-  left: 50%;
-  bottom: 10px;
-  transform: translateX(-50%);
-  flex-direction: row;
-}
-.dock-left {
-  left: 10px;
-  top: 50%;
-  transform: translateY(-50%);
-  flex-direction: column;
-  align-items: stretch;
-  max-height: calc(100vh - 24px);
-}
-.dock-right {
-  right: 10px;
-  top: 50%;
-  transform: translateY(-50%);
-  flex-direction: column;
-  align-items: stretch;
-  max-height: calc(100vh - 24px);
-}
-.window-dock-grip {
-  flex: 0 0 auto;
-  width: 18px;
-  min-height: 26px;
-  padding: 0;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--text-dim);
-  font: inherit;
-  font-size: 14px;
-  line-height: 1;
-  cursor: grab;
-}
-.window-dock-grip:hover { background: var(--hover); }
-.window-dock-grip:active { cursor: grabbing; }
-.window-dock-grip:disabled { opacity: 0.4; cursor: default; }
-.dock-left .window-dock-grip,
-.dock-right .window-dock-grip {
-  width: 100%;
-  min-height: 16px;
-  height: 16px;
-}
-.dock-left .window-dock-item,
-.dock-right .window-dock-item { max-width: 200px; }
-.dock-left .window-dock-desktop,
-.dock-right .window-dock-desktop {
-  border-left: 0;
-  border-top: 1px solid var(--card-border);
-  border-radius: 0 0 8px 8px;
-}
-.window-dock-item {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  max-width: 220px;
-  padding: 5px 10px;
-  border: 1px solid transparent;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--text);
-  font: inherit;
-  font-size: 12px;
-  white-space: nowrap;
-  cursor: pointer;
-}
-.window-dock-item:hover { background: var(--hover); }
-.window-dock-item.is-active {
-  border-color: var(--accent);
-  color: var(--accent);
-}
-.window-dock-item.is-minimized { opacity: 0.72; }
-.window-dock-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--accent);
-  flex: 0 0 auto;
-}
-.window-dock-item.is-minimized .window-dock-dot { background: var(--text-dim); }
-.window-dock-title {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.window-dock-state {
-  color: var(--text-dim);
-  font-size: 11px;
-}
-.window-dock-desktop {
-  border-left: 1px solid var(--card-border);
-  border-radius: 0 8px 8px 0;
-  color: var(--text-dim);
-}
-body[data-theme^="macos"] .window-dock { border-radius: var(--radius-large); }
 .settings-tabs {
   grid-column: 1 / -1;
   display: flex;
@@ -874,7 +637,7 @@ body[data-theme^="macos"] .window-dock { border-radius: var(--radius-large); }
   overflow-anchor: none;
 }
 /* 拖动/缩放期间避免内容 hover 与焦点样式反复重算 */
-.settings-dialog.dragging .settings-form { pointer-events: none; }
+.settings-dialog.wm-dragging .settings-form { pointer-events: none; }
 
 /* 内容密集窗口：让滚动条内缩，右边缘留给缩放手柄，避免抢滚动条 */
 @media (min-width: 861px) {
@@ -1733,30 +1496,11 @@ select:focus-visible {
 
 /* ---------- 移动端管理端 ---------- */
 @media (max-width: 860px) {
-  .dialog-mobile {
-    position: fixed;
-    inset: 0;
-    left: 0;
-    top: 0;
-    width: 100vw;
-    height: 100vh;
-    height: 100dvh;
-    max-width: 100vw;
-    max-height: 100dvh;
-    min-width: 0;
-    min-height: 0;
+  .settings-dialog.wm-narrow {
     padding-top: env(safe-area-inset-top);
     padding-bottom: env(safe-area-inset-bottom);
-    border: 0;
-    z-index: 1200;
   }
-  .dialog-mobile .dialog-header {
-    position: sticky;
-    top: 0;
-    z-index: 2;
-    flex: 0 0 auto;
-  }
-  .dialog-mobile .settings-form {
+  .settings-dialog.wm-narrow .settings-form {
     flex: 1 1 auto;
     overflow-y: auto;
     padding-bottom: calc(16px + env(safe-area-inset-bottom));
@@ -2309,7 +2053,6 @@ body[data-theme^="adwaita"] {
 body[data-theme^="adwaita"] .btn,
 body[data-theme^="adwaita"] .project-select,
 body[data-theme^="adwaita"] .app-dialog-input,
-body[data-theme^="adwaita"] .settings-dialog,
 body[data-theme^="adwaita"] .settings-tabs button,
 body[data-theme^="adwaita"] .set-group,
 body[data-theme^="adwaita"] .mobile-card,
@@ -2550,15 +2293,13 @@ body[data-theme^="macos"] .mobile-topbar,
 body[data-theme^="macos"] .mobile-tabbar,
 body[data-theme^="macos"] .panel,
 body[data-theme^="macos"] .mobile-card,
-body[data-theme^="macos"] .settings-dialog,
 body[data-theme^="macos"] .toast,
 body[data-theme^="macos"] .admin-theme-picker select {
   -webkit-backdrop-filter: blur(var(--frost-blur)) saturate(var(--frost-saturate));
   backdrop-filter: blur(var(--frost-blur)) saturate(var(--frost-saturate));
 }
 body[data-theme^="macos"] .panel,
-body[data-theme^="macos"] .mobile-card,
-body[data-theme^="macos"] .settings-dialog {
+body[data-theme^="macos"] .mobile-card {
   border-radius: var(--radius-large);
   box-shadow: var(--frost-shadow);
 }
@@ -2610,9 +2351,6 @@ body[data-theme^="android"] .storage-restart-banner,
 body[data-theme^="android"] .storage-risk,
 body[data-theme^="android"] .admin-theme-picker select {
   border-radius: var(--radius);
-}
-body[data-theme^="android"] .settings-dialog {
-  border-radius: var(--radius-large);
 }
 body[data-theme^="android"] .settings-tabs button:first-child {
   border-radius: var(--radius) 0 0 var(--radius);
@@ -2698,11 +2436,6 @@ body[data-theme^="android"] .ssb-ripple {
 body[data-theme^="android"] .mobile-card {
   border-color: transparent;
   box-shadow: var(--elevation-1);
-}
-body[data-theme^="android"] .settings-dialog {
-  background: var(--elevated-bg, var(--card));
-  border-color: transparent;
-  box-shadow: var(--elevation-2);
 }
 body[data-theme^="android"] ::-webkit-scrollbar-thumb {
   border-radius: 999px;

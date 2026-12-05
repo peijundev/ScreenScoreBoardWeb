@@ -95,8 +95,8 @@ test('零项目欢迎页与默认 macOS 浅色', { skip: skipReason }, async (t)
   ], { stdio: ['ignore', 'pipe', 'pipe'] });
   t.after(async () => {
     await Promise.all([stopProcess(chrome), stopProcess(server)]);
-    rmSync(dataDir, { recursive: true, force: true });
-    rmSync(profile, { recursive: true, force: true });
+    rmSync(dataDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+    rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
   });
 
   assert.ok(await waitUrl(BASE + '/api/health'), '服务未启动');
@@ -246,17 +246,17 @@ test('零项目欢迎页与默认 macOS 浅色', { skip: skipReason }, async (t)
     const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
     const findDialog = () => [...document.querySelectorAll('.settings-dialog')]
       .find((el) => el.textContent.includes('数据与维护'));
-    findDialog()?.querySelector('[title="最小化到 Dock"]')?.click();
-    await sleep(200);
-    const dock = document.querySelector('.window-dock');
-    const dockItem = [...document.querySelectorAll('.window-dock-item')]
+    findDialog()?.querySelector('[aria-label="最小化"]')?.click();
+    await sleep(900);
+    const dock = document.querySelector('.wm-dock');
+    const dockItem = [...document.querySelectorAll('.wm-dock-item')]
       .find((el) => el.textContent.includes('数据与维护'));
     const minimized = !findDialog();
     dockItem?.click();
     await sleep(300);
     const restored = Boolean(findDialog());
     // 拖动 Dock 到左侧：松手后吸附并写回项目设置
-    const grip = document.querySelector('.window-dock-grip');
+    const grip = document.querySelector('.wm-dock-grip');
     const gripRect = grip?.getBoundingClientRect();
     if (grip && gripRect) {
       grip.dispatchEvent(new PointerEvent('pointerdown', {
@@ -271,17 +271,17 @@ test('零项目欢迎页与默认 macOS 浅色', { skip: skipReason }, async (t)
       }));
     }
     await sleep(900);
-    const dockLeft = Boolean(document.querySelector('.window-dock.dock-left'));
-    findDialog()?.querySelector('[title="最大化"]')?.click();
+    const dockLeft = Boolean(document.querySelector('.wm-dock.wm-dock-left'));
+    findDialog()?.querySelector('[aria-label="最大化"]')?.click();
     await sleep(250);
     const dlg = findDialog();
-    const maximized = Boolean(dlg?.classList.contains('dialog-maximized'));
+    const maximized = Boolean(dlg?.classList.contains('wm-maximized'));
     const maxLeft = Math.round(dlg?.getBoundingClientRect().left || 0);
 
     // 还原后把标题栏拖到右边缘：应吸附为右半屏
-    findDialog()?.querySelector('[title="还原窗口"]')?.click();
+    findDialog()?.querySelector('[aria-label="还原"]')?.click();
     await sleep(250);
-    const header = findDialog()?.querySelector('.dialog-header');
+    const header = findDialog()?.querySelector('.wm-titlebar');
     const headerRect = header?.getBoundingClientRect();
     if (header && headerRect) {
       header.dispatchEvent(new PointerEvent('pointerdown', {
@@ -297,17 +297,21 @@ test('零项目欢迎页与默认 macOS 浅色', { skip: skipReason }, async (t)
     }
     await sleep(300);
     const snappedDialog = findDialog();
-    const snapped = Boolean(snappedDialog?.classList.contains('dialog-snapped'));
+    const snapped = Boolean(snappedDialog?.classList.contains('wm-snapped'));
     const snappedWidth = Math.round(snappedDialog?.getBoundingClientRect().width || 0);
 
-    // 全屏：Dock 隐藏，Esc 退出
-    findDialog()?.querySelector('[title="全屏"]')?.click();
+    // 全屏：macOS 预设默认隐藏该按钮，管理端用 CSS 覆盖显示
+    const fullscreenButton = findDialog()?.querySelector('[aria-label="全屏"]');
+    const fullscreenVisible = Boolean(
+      fullscreenButton && getComputedStyle(fullscreenButton).display !== 'none',
+    );
+    fullscreenButton?.click();
     await sleep(250);
-    const fullscreen = Boolean(findDialog()?.classList.contains('dialog-fullscreen'));
-    const fullscreenDockHidden = !document.querySelector('.window-dock');
+    const fullscreen = Boolean(findDialog()?.classList.contains('wm-fullscreen'));
+    const fullscreenDockHidden = !document.querySelector('.wm-dock');
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     await sleep(250);
-    const fullscreenExited = !findDialog()?.classList.contains('dialog-fullscreen');
+    const fullscreenExited = !findDialog()?.classList.contains('wm-fullscreen');
 
     return {
       hasDock: Boolean(dock),
@@ -318,11 +322,13 @@ test('零项目欢迎页与默认 macOS 浅色', { skip: skipReason }, async (t)
       maxLeft,
       snapped,
       snappedWidth,
+      fullscreenVisible,
       fullscreen,
       fullscreenDockHidden,
       fullscreenExited,
-      desktopButton: Boolean([...document.querySelectorAll('.window-dock-item')]
-        .find((el) => el.textContent.includes('显示桌面'))),
+      desktopButton: Boolean(document.querySelector('.wm-dock-desktop')),
+      wmPreset: findDialog()?.closest('.wm-root')?.getAttribute('data-wm-preset') ?? null,
+      wmTheme: findDialog()?.closest('.wm-root')?.getAttribute('data-wm-theme') ?? null,
     };
   })()`);
   assert.equal(windowManager.hasDock, true, '窗口管理器提供 Dock');
@@ -333,8 +339,11 @@ test('零项目欢迎页与默认 macOS 浅色', { skip: skipReason }, async (t)
   assert.ok(windowManager.maxLeft > 200, '左侧 Dock 时最大化窗口为其预留空间');
   assert.equal(windowManager.snapped, true, '标题栏拖到右边缘吸附为分屏');
   assert.ok(windowManager.snappedWidth < 700, '分屏窗口只占半屏');
+  assert.equal(windowManager.fullscreenVisible, true, '预设主题下全屏按钮仍然可见');
   assert.equal(windowManager.fullscreen, true, '窗口可进入全屏');
   assert.equal(windowManager.fullscreenDockHidden, true, '全屏时隐藏 Dock');
   assert.equal(windowManager.fullscreenExited, true, 'Esc 可退出全屏');
   assert.equal(windowManager.desktopButton, true, 'Dock 提供显示桌面');
+  assert.equal(windowManager.wmPreset, 'macos', '默认 macOS 主题映射到库的 macos 预设');
+  assert.equal(windowManager.wmTheme, 'light', '默认 macOS 浅色映射到库的 light 主题');
 });

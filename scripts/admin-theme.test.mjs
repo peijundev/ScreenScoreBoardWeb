@@ -1,7 +1,7 @@
 // 管理端主题：归一化、持久化与 CSS/HTML 契约
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -372,24 +372,49 @@ test('管理端菜单按项目/外观/课堂/系统分组，设置与功能面�
   assert.match(settings, /k: 'adminWindowSnap'/, '窗口吸附可开关');
   assert.match(settings, /k: 'adminWindowSnapThreshold'/, '吸附距离可调');
   assert.match(settings, /k: 'adminWindowFullscreen'/, '全屏按钮可开关');
+  const pkg = JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8'));
+  assert.equal(
+    pkg.dependencies['@peijundev/libwebdialogshell-react'],
+    '0.1.0',
+    '窗口管理器使用独立 npm 包并固定版本',
+  );
   const shell = readFileSync(
     path.join(root, 'web/src/admin/components/DialogShell.tsx'), 'utf8',
   );
-  assert.match(shell, /registerWindow/, '窗口注册到窗口管理器');
-  assert.match(shell, /最小化到 Dock/, '窗口提供最小化按钮');
-  assert.match(shell, /最大化/, '窗口提供最大化按钮');
-  assert.match(shell, /dialog-snap-preview/, '拖到边缘显示分屏预览');
-  assert.match(shell, /toggleFullscreen/, '窗口提供全屏切换');
-  assert.match(shell, /dialog-fullscreen/, '全屏窗口有独立状态');
-  const dock = readFileSync(
-    path.join(root, 'web/src/admin/components/WindowDock.tsx'), 'utf8',
+  assert.match(shell, /from '@peijundev\/libwebdialogshell-react'/, 'DialogShell 改用独立窗口库');
+  assert.match(shell, /<Window/, 'DialogShell 封装库的 Window');
+  assert.ok(shell.includes('storageKey={`${storageKey}-rect`}'), '沿用旧窗口位置存储键');
+  assert.match(shell, /className="settings-dialog"/, '保留业务窗口类名');
+  assert.match(shell, /bodyClassName="settings-form"/, '保留业务表单类名');
+  assert.ok(!shell.includes('registerWindow'), '不再自研窗口注册表');
+  assert.ok(!shell.includes('toggleFullscreen'), '不再自研全屏逻辑');
+  assert.ok(!shell.includes('dialog-snap-preview'), '不再自研分屏预览');
+  assert.ok(!existsSync(path.join(root, 'web/src/admin/windowManager.tsx')), '旧窗口 store 已删除');
+  assert.ok(
+    !existsSync(path.join(root, 'web/src/admin/components/WindowDock.tsx')),
+    '旧 Dock 组件已删除',
   );
-  assert.match(dock, /window-dock/, 'Dock 组件渲染窗口列表');
-  assert.match(dock, /显示桌面/, 'Dock 提供显示桌面');
-  assert.match(dock, /window-dock-grip/, 'Dock 提供拖动手柄');
-  assert.match(dock, /nearestDockPosition/, 'Dock 拖动后吸附最近边缘');
-  assert.match(dock, /'window-dock dock-' \+ config\.position/, 'Dock 支持左 / 右 / 底部停靠');
   const app = readFileSync(path.join(root, 'web/src/admin/App.tsx'), 'utf8');
   assert.match(app, /WindowManagerProvider/, '管理端提供窗口管理器配置');
-  assert.match(app, /<WindowDock \/>/, '管理端挂载 Dock');
+  assert.match(app, /config=\{windowConfig\}/, '窗口配置传给库 Provider');
+  assert.match(app, /<Dock \/>/, '管理端挂载库 Dock');
+  for (const key of [
+    'adminWindowManager',
+    'adminWindowDock',
+    'adminWindowDockPosition',
+    'adminWindowSnap',
+    'adminWindowSnapThreshold',
+    'adminWindowFullscreen',
+    'adminWindowAnimMs',
+  ]) {
+    assert.ok(app.includes(key), `App 仍映射 ${key}`);
+  }
+  assert.match(
+    readFileSync(path.join(root, 'public/admin.css'), 'utf8'),
+    /settings-dialog\.wm-window \[data-wm-control='fullscreen'\]/,
+    '预设主题下仍显示全屏按钮',
+  );
+  const css = readFileSync(path.join(root, 'public/admin.css'), 'utf8');
+  assert.ok(!css.includes('.window-dock'), '旧 Dock 样式已删除');
+  assert.ok(!css.includes('.dialog-header'), '旧标题栏样式已删除');
 });

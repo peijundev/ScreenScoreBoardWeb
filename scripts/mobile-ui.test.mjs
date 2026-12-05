@@ -261,6 +261,7 @@ test('手机管理端：全屏对话框与主要流程', { skip: skipReason }, a
   const expression = `(async () => {
     const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     const byText = (text) => [...document.querySelectorAll('button, a')].find((b) => b.textContent.trim() === text);
+    const closeDialog = () => document.querySelector('.settings-dialog [aria-label="关闭"]')?.click();
     const setValue = (el, value) => {
       const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
       setter.call(el, value);
@@ -351,7 +352,7 @@ test('手机管理端：全屏对话框与主要流程', { skip: skipReason }, a
     byText('主题工作室')?.click();
     await sleep(1200);
     const dlg = document.querySelector('.settings-dialog');
-    out.studioMobile = dlg?.classList.contains('dialog-mobile') || false;
+    out.studioMobile = dlg?.classList.contains('wm-narrow') || false;
     const rect = dlg?.getBoundingClientRect();
     out.studioSize = rect ? { w: Math.round(rect.width), h: Math.round(rect.height) } : null;
     out.studioTabs = [...document.querySelectorAll('.settings-dialog .settings-tabs button')].map((b) => b.textContent.trim());
@@ -362,13 +363,13 @@ test('手机管理端：全屏对话框与主要流程', { skip: skipReason }, a
     [...document.querySelectorAll('.settings-tabs button')].find((b) => b.textContent.trim() === '矢量')?.click();
     for (let i = 0; i < 60 && !document.querySelector('.vector-stage svg'); i++) await sleep(100);
     out.vector = Boolean(document.querySelector('.vector-stage svg'));
-    byText('关闭')?.click();
+    closeDialog();
     await sleep(300);
     byText('显示设置')?.click();
     await sleep(600);
     const settings = document.querySelector('.settings-dialog');
-    out.settingsMobile = settings?.classList.contains('dialog-mobile') || false;
-    byText('关闭')?.click();
+    out.settingsMobile = settings?.classList.contains('wm-narrow') || false;
+    closeDialog();
     await sleep(300);
     byText('更多')?.click();
     await sleep(200);
@@ -388,7 +389,7 @@ test('手机管理端：全屏对话框与主要流程', { skip: skipReason }, a
       await sleep(250);
     }
     out.newMemberBinding = Boolean(document.querySelector('.account-member-binding-new'));
-    byText('关闭')?.click();
+    closeDialog();
     await sleep(200);
     byText('更多')?.click();
     await sleep(200);
@@ -416,7 +417,7 @@ test('手机管理端：全屏对话框与主要流程', { skip: skipReason }, a
       .find((b) => b.textContent.trim() === '更多')?.click();
     await sleep(150);
     out.memberPreviewMore = Boolean(document.querySelector('.member-console.is-preview .member-account'));
-    byText('关闭')?.click();
+    closeDialog();
     await sleep(300);
     byText('更多')?.click();
     await sleep(200);
@@ -708,7 +709,7 @@ test('手机管理端：全屏对话框与主要流程', { skip: skipReason }, a
     }
     const rect = dlg.getBoundingClientRect();
     const editor = document.querySelector('.member-menu-editor')?.getBoundingClientRect();
-    const header = dlg.querySelector('.dialog-header');
+    const header = dlg.querySelector('.wm-titlebar');
     const beforeLeft = rect.left;
     header.dispatchEvent(new PointerEvent('pointerdown', {
       bubbles: true, pointerId: 1, clientX: rect.left + 200, clientY: rect.top + 16,
@@ -730,7 +731,7 @@ test('手机管理端：全屏对话框与主要流程', { skip: skipReason }, a
       dialogWidth: Math.round(rect.width),
       dialogLeft: Math.round(rect.left),
       editorWidth: editor ? Math.round(editor.width) : 0,
-      mobileClass: dlg.classList.contains('dialog-mobile'),
+      mobileClass: dlg.classList.contains('wm-narrow'),
       dragDelta: Math.round(after.left - beforeLeft),
       titleWidth: titleRect ? Math.round(titleRect.width) : 0,
       titleHeight: titleRect ? Math.round(titleRect.height) : 0,

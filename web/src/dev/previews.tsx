@@ -1,4 +1,8 @@
 import { ComponentPreview, Previews } from '@react-buddy/ide-toolbox';
+import {
+  WindowManagerProvider,
+  ZH_CN_LABELS,
+} from '@peijundev/libwebdialogshell-react';
 import { PaletteTree } from './palette';
 import DialogShell from '../admin/components/DialogShell';
 
@@ -9,13 +13,17 @@ import DialogShell from '../admin/components/DialogShell';
 const ComponentPreviews = () => (
   <Previews palette={<PaletteTree />}>
     <ComponentPreview path="/DialogShell">
-      <DialogShell
-        title="DialogShell 预览"
-        storageKey="react-buddy-dialog-preview"
-        onClose={() => undefined}
+      <WindowManagerProvider
+        config={{ theme: 'light', labels: ZH_CN_LABELS, dock: false }}
       >
-        <div style={{ padding: 16 }}>DialogShell 内容</div>
-      </DialogShell>
+        <DialogShell
+          title="DialogShell 预览"
+          storageKey="react-buddy-dialog-preview"
+          onClose={() => undefined}
+        >
+          <div style={{ padding: 16 }}>DialogShell 内容</div>
+        </DialogShell>
+      </WindowManagerProvider>
     </ComponentPreview>
   </Previews>
 );
